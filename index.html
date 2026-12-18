@@ -101,6 +101,28 @@
       opacity: 0.92;
     }
 
+    .task-card.is-dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+    }
+
+    .swimlane-drop-zone {
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .swimlane-drop-zone.drop-target-active {
+      background-color: rgba(109, 121, 147, 0.16) !important;
+      box-shadow: inset 0 0 0 2px #6D7993;
+      border-radius: 8px;
+    }
+
+    .mobile-day-drop-active {
+      background-color: #6D7993 !important;
+      color: #FFFFFF !important;
+      transform: scale(1.08);
+      box-shadow: 0 4px 12px rgba(109, 121, 147, 0.35);
+    }
+
     .progress-fill {
       transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -945,7 +967,8 @@
       add("wed", "p3", "lavendar", "Java Code Drill (20m)", false);
       add("wed", "p3", "overcast", "Work: SFL4 Shift", false);
       add("thu", "p3", "overcast", "Work: SFL4 Shift", false);
-      add("fri", "p3", "overcast", "Studio Gym: Boxing & Strength", false);
+      add("fri", "p3", "overcast", "Yes To Fitness (8:30 AM)", false);
+      add("sat", "p3", "overcast", "Yes To Fitness (10:00 AM)", false);
       add("sat", "p3", "lavendar", c.aws || "AWS Weekly Sprint", false);
 
       // Phase 4: After Study / PM
@@ -1972,7 +1995,8 @@
 
             return (
               '<div data-toggle-task="' + escapeHtml(t.id) + '" class="task-card border px-3 py-3 flex items-center justify-between gap-2.5 cursor-pointer ' + styleCls + '">' +
-                '<div class="flex items-start gap-3 min-w-0">' +
+                '<div class="flex items-start gap-2.5 min-w-0">' +
+                  '<button type="button" data-touch-drag-task="' + escapeHtml(t.id) + '" class="touch-none mt-0.5 px-1 py-0.5 text-overcast hover:text-lavendar-dark text-sm font-bold cursor-grab active:cursor-grabbing shrink-0" title="Drag onto any day above to move" aria-label="Drag task to another day">⋮⋮</button>' +
                   '<span class="mt-0.5 w-5 h-5 rounded-md inline-flex items-center justify-center shrink-0 ' + (t.done ? 'bg-done-accent text-white text-xs font-bold' : 'bg-white border-2 border-lavendar/70') + '">' +
                     (t.done ? '✓' : '') +
                   '</span>' +
@@ -2069,7 +2093,7 @@
                 }
 
                 if (items.length === 0) {
-                  return '<div class="p-2 border-r last:border-r-0 border-paper min-h-[60px] flex items-center justify-center text-[11px] text-overcast italic">—</div>';
+                  return '<div data-drop-day="' + d.id + '" data-drop-phase="' + ph.id + '" class="swimlane-drop-zone p-2 border-r last:border-r-0 border-paper min-h-[60px] flex items-center justify-center text-[11px] text-overcast italic">—</div>';
                 }
 
                 const cards = items.map(function (t) {
@@ -2086,8 +2110,9 @@
                     '<button type="button" data-edit-week="' + escapeHtml(activeW.id) + '" data-edit-task="' + escapeHtml(t.id) + '" class="text-overcast hover:text-lavendar-dark font-bold px-1 text-[11px] transition cursor-pointer" title="Edit task">✎</button>';
 
                   return (
-                    '<div data-toggle-task="' + escapeHtml(t.id) + '" class="task-card border px-2.5 py-2 flex items-start justify-between gap-1.5 cursor-pointer ' + styleCls + '">' +
-                      '<div class="flex items-start gap-2 min-w-0">' +
+                    '<div draggable="true" data-drag-task="' + escapeHtml(t.id) + '" data-toggle-task="' + escapeHtml(t.id) + '" class="task-card border px-2.5 py-2 flex items-start justify-between gap-1.5 cursor-grab active:cursor-grabbing ' + styleCls + '" title="Click to toggle • Drag to move to another day or phase">' +
+                      '<div class="flex items-start gap-1.5 min-w-0">' +
+                        '<span class="mt-0.5 text-[11px] leading-none text-overcast/80 select-none shrink-0" aria-hidden="true">⋮⋮</span>' +
                         '<span class="mt-0.5 w-4 h-4 rounded-[5px] inline-flex items-center justify-center shrink-0 ' + (t.done ? 'bg-done-accent text-white text-[10px] font-bold' : 'bg-white border border-lavendar/70') + '">' +
                           (t.done ? '✓' : '') +
                         '</span>' +
@@ -2101,7 +2126,7 @@
                   );
                 }).join("");
 
-                return '<div class="p-2 border-r last:border-r-0 border-paper flex flex-col gap-1.5 min-h-[60px]">' + cards + '</div>';
+                return '<div data-drop-day="' + d.id + '" data-drop-phase="' + ph.id + '" class="swimlane-drop-zone p-2 border-r last:border-r-0 border-paper flex flex-col gap-1.5 min-h-[60px]">' + cards + '</div>';
               }).join("") +
             '</div>';
 
@@ -2322,6 +2347,153 @@
       if (btnCloseSidebar) btnCloseSidebar.addEventListener("click", closeMobileSidebar);
       if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeMobileSidebar);
 
+      // =========================================================================
+      // DRAG & DROP TASKS BETWEEN DAYS AND PHASES (DESKTOP + MOBILE TOUCH)
+      // =========================================================================
+      let draggedTaskId = null;
+
+      function moveTaskToSlot(taskId, newDay, newPhase) {
+        const activeW = getActiveWeek();
+        if (!activeW || !Array.isArray(activeW.tasks)) return;
+        const task = activeW.tasks.find(function (t) { return t.id === taskId; });
+        if (!task) return;
+        const targetDay = newDay || task.day;
+        const targetPhase = newPhase || task.phase;
+        if (task.day === targetDay && task.phase === targetPhase) return;
+
+        const dayObj = DAYS.find(function (d) { return d.id === targetDay; });
+        pushUndoSnapshot("Move task to " + (dayObj ? dayObj.label : targetDay.toUpperCase()));
+        task.day = targetDay;
+        task.phase = targetPhase;
+        saveState();
+        renderAll();
+        showToast("Moved to " + (dayObj ? dayObj.label : targetDay.toUpperCase()));
+      }
+
+      const swimlaneMatrixEl = document.getElementById("swimlane-matrix");
+      if (swimlaneMatrixEl) {
+        swimlaneMatrixEl.addEventListener("dragstart", function (ev) {
+          const card = ev.target.closest("[data-drag-task]");
+          if (!card) return;
+          draggedTaskId = card.getAttribute("data-drag-task");
+          card.classList.add("is-dragging");
+          if (ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = "move";
+            ev.dataTransfer.setData("text/plain", draggedTaskId);
+          }
+        });
+
+        swimlaneMatrixEl.addEventListener("dragover", function (ev) {
+          const zone = ev.target.closest(".swimlane-drop-zone");
+          if (!zone) return;
+          ev.preventDefault();
+          if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+          swimlaneMatrixEl.querySelectorAll(".drop-target-active").forEach(function (el) {
+            if (el !== zone) el.classList.remove("drop-target-active");
+          });
+          zone.classList.add("drop-target-active");
+        });
+
+        swimlaneMatrixEl.addEventListener("dragleave", function (ev) {
+          const zone = ev.target.closest(".swimlane-drop-zone");
+          if (zone && !zone.contains(ev.relatedTarget)) {
+            zone.classList.remove("drop-target-active");
+          }
+        });
+
+        swimlaneMatrixEl.addEventListener("drop", function (ev) {
+          const zone = ev.target.closest(".swimlane-drop-zone");
+          if (!zone) return;
+          ev.preventDefault();
+          zone.classList.remove("drop-target-active");
+          const tid = draggedTaskId || (ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "");
+          const targetDay = zone.getAttribute("data-drop-day");
+          const targetPhase = zone.getAttribute("data-drop-phase");
+          draggedTaskId = null;
+          if (tid && targetDay && targetPhase) {
+            moveTaskToSlot(tid, targetDay, targetPhase);
+          }
+        });
+
+        swimlaneMatrixEl.addEventListener("dragend", function () {
+          draggedTaskId = null;
+          swimlaneMatrixEl.querySelectorAll(".is-dragging").forEach(function (el) {
+            el.classList.remove("is-dragging");
+          });
+          swimlaneMatrixEl.querySelectorAll(".drop-target-active").forEach(function (el) {
+            el.classList.remove("drop-target-active");
+          });
+        });
+      }
+
+      // Mobile Touch Drag-to-Day-Pill Support
+      const mobileCalEl = document.getElementById("mobile-calendar-view");
+      let touchDragState = null;
+
+      function cleanupMobileTouchDrag() {
+        if (touchDragState && touchDragState.ghost) {
+          touchDragState.ghost.remove();
+        }
+        document.querySelectorAll(".mobile-day-drop-active").forEach(function (el) {
+          el.classList.remove("mobile-day-drop-active");
+        });
+        touchDragState = null;
+      }
+
+      if (mobileCalEl) {
+        mobileCalEl.addEventListener("touchstart", function (ev) {
+          const handle = ev.target.closest("[data-touch-drag-task]");
+          if (!handle || !ev.touches || ev.touches.length === 0) return;
+          ev.preventDefault();
+          const tid = handle.getAttribute("data-touch-drag-task");
+          const activeW = getActiveWeek();
+          const task = (activeW.tasks || []).find(function (t) { return t.id === tid; });
+          if (!task) return;
+
+          const touch = ev.touches[0];
+          const ghost = document.createElement("div");
+          ghost.className = "fixed z-50 pointer-events-none px-3 py-2 rounded-xl bg-lavendar text-white text-xs font-bold shadow-xl max-w-[240px] truncate";
+          ghost.textContent = "Moving: " + task.text;
+          ghost.style.left = (touch.clientX - 90) + "px";
+          ghost.style.top = (touch.clientY - 42) + "px";
+          document.body.appendChild(ghost);
+
+          touchDragState = { taskId: tid, ghost: ghost, targetDay: null };
+        }, { passive: false });
+
+        mobileCalEl.addEventListener("touchmove", function (ev) {
+          if (!touchDragState || !ev.touches || ev.touches.length === 0) return;
+          ev.preventDefault();
+          const touch = ev.touches[0];
+          touchDragState.ghost.style.left = (touch.clientX - 90) + "px";
+          touchDragState.ghost.style.top = (touch.clientY - 42) + "px";
+
+          const underEl = document.elementFromPoint(touch.clientX, touch.clientY);
+          const dayBtn = underEl ? underEl.closest("[data-mobile-day]") : null;
+          document.querySelectorAll(".mobile-day-drop-active").forEach(function (el) {
+            if (el !== dayBtn) el.classList.remove("mobile-day-drop-active");
+          });
+          if (dayBtn) {
+            dayBtn.classList.add("mobile-day-drop-active");
+            touchDragState.targetDay = dayBtn.getAttribute("data-mobile-day");
+          } else {
+            touchDragState.targetDay = null;
+          }
+        }, { passive: false });
+
+        mobileCalEl.addEventListener("touchend", function () {
+          if (!touchDragState) return;
+          const { taskId, targetDay } = touchDragState;
+          cleanupMobileTouchDrag();
+          if (taskId && targetDay) {
+            mobileSelectedDay = targetDay;
+            moveTaskToSlot(taskId, targetDay, null);
+          }
+        });
+
+        mobileCalEl.addEventListener("touchcancel", cleanupMobileTouchDrag);
+      }
+
       const btnSidebarImport = document.getElementById("btn-sidebar-import");
       if (btnSidebarImport) {
         btnSidebarImport.addEventListener("click", function () {
@@ -2472,6 +2644,7 @@
 
         const taskCard = ev.target.closest("[data-toggle-task]");
         if (taskCard) {
+          if (ev.target.closest("[data-touch-drag-task]")) return;
           const tid = taskCard.getAttribute("data-toggle-task");
           const w = getActiveWeek();
           const t = w.tasks.find(function (x) { return x.id === tid; });
