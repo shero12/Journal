@@ -677,6 +677,7 @@
       let fbDoc = null;
       let fbSetDoc = null;
       let fbOnSnapshot = null;
+      let fbServerTimestamp = null;
       let db = null;
       let auth = null;
       let currentUser = null;
@@ -684,6 +685,7 @@
       let cloudSaveTimer = null;
       let lastLocalSaveTs = 0;
       let hasReceivedRemoteSnapshot = false;
+      let lastCloudError = "";
 
       function resolveInitialSyncRoom() {
         try {
@@ -1215,8 +1217,14 @@
         const uidEl = document.getElementById("cloud-sync-uid");
         if (dotEl) dotEl.className = "w-2 h-2 rounded-full shrink-0 " + dotCls;
         if (labelEl) labelEl.textContent = label;
-        if (detailEl && detail) detailEl.textContent = detail;
-        if (uidEl && currentUser) uidEl.textContent = currentUser.uid;
+        if (detailEl && detail) {
+          detailEl.textContent = lastCloudError ? (detail + " • " + lastCloudError) : detail;
+        }
+        if (uidEl) {
+          uidEl.textContent = currentUser
+            ? (currentUser.uid + (currentUser.isAnonymous ? " (anonymous)" : ""))
+            : (lastCloudError || "Pending authentication...");
+        }
       }
 
       async function writeStateToCloudNow() {
@@ -1224,17 +1232,34 @@
           localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
         } catch (e) {}
 
-        if (!currentUser || !db || !fbDoc || !fbSetDoc) return;
+        if (!currentUser || !db || !fbDoc || !fbSetDoc) {
+          updateCloudSyncUi("Local Mode", "bg-overcast", "Not signed in to Firebase yet. Open Cloud Sync to retry.");
+          return;
+        }
         try {
-          updateCloudSyncUi("Syncing...", "bg-amber-500 animate-pulse", "Saving changes to cloud...");
+          lastCloudError = "";
+          updateCloudSyncUi("Syncing...", "bg-amber-500 animate-pulse", "Saving changes to Firestore (" + syncRoomId + ")...");
           const docRef = fbDoc(db, "artifacts", appId, "public", "data", "atlas_sync", syncRoomId);
           const nowTs = Date.now();
           lastLocalSaveTs = nowTs;
-          await fbSetDoc(docRef, {
-            payload: JSON.stringify(state),
-            updatedAt: nowTs,
-            updatedBy: currentUser.uid
-          });
+          const payloadStr = JSON.stringify(state);
+          // Guard Firestore 1MB single-document limit
+          if (payloadStr.length > 900000) {
+            lastCloudError = "Payload near 1MB Firestore limit";
+            updateCloudSyncUi("Size Warning", "bg-amber-500", "State is very large; trim old notes or export JSON.");
+            return;
+          }
+          await fbSetDoc(
+            docRef,
+            {
+              payload: payloadStr,
+              updatedAt: nowTs,
+              serverUpdatedAt: fbServerTimestamp ? fbServerTimestamp() : nowTs,
+              updatedBy: currentUser.uid,
+              roomId: syncRoomId
+            },
+            { merge: true }
+          );
           updateCloudSyncUi("Cloud Synced", "bg-done-accent", "Connected & live across devices (Room: " + syncRoomId + ")");
           const statusEl = document.getElementById("notes-status");
           if (statusEl) {
@@ -1242,7 +1267,9 @@
           }
         } catch (err) {
           console.error("Cloud save failed:", err);
-          updateCloudSyncUi("Sync Error", "bg-red-500", "Could not write to cloud: " + (err.message || "Permission error"));
+          const code = err && err.code ? err.code : "write-failed";
+          lastCloudError = code + ": " + (err && err.message ? err.message : "Permission error");
+          updateCloudSyncUi("Sync Error", "bg-red-500", "Could not write to Firestore (Room: " + syncRoomId + ")");
         }
       }
 
@@ -1303,7 +1330,9 @@
           },
           function (err) {
             console.error("Snapshot listener error:", err);
-            updateCloudSyncUi("Sync Error", "bg-red-500", "Listener error: " + (err.message || "Check Firestore rules"));
+            const code = err && err.code ? err.code : "listen-failed";
+            lastCloudError = code + ": " + (err && err.message ? err.message : "Check Firestore rules");
+            updateCloudSyncUi("Sync Error", "bg-red-500", "Listener error on room: " + syncRoomId);
           }
         );
       }
@@ -1316,12 +1345,15 @@
           } catch (e) {}
         }
 
-        if (!resolvedConfig) {
+        if (!resolvedConfig || !resolvedConfig.apiKey || !resolvedConfig.projectId) {
+          lastCloudError = "Missing apiKey or projectId";
           updateCloudSyncUi("Local Only", "bg-overcast", "Paste your firebaseConfig in USER_FIREBASE_CONFIG");
           return;
         }
 
         try {
+          lastCloudError = "";
+          updateCloudSyncUi("Connecting...", "bg-amber-500 animate-pulse", "Loading Firebase SDK for " + resolvedConfig.projectId + "...");
           const modules = await Promise.all([
             import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
             import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
@@ -1334,27 +1366,38 @@
           fbDoc = fsMod.doc;
           fbSetDoc = fsMod.setDoc;
           fbOnSnapshot = fsMod.onSnapshot;
+          fbServerTimestamp = fsMod.serverTimestamp;
 
-          const app = appMod.initializeApp(resolvedConfig);
+          const app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(resolvedConfig);
           auth = authMod.getAuth(app);
           db = fsMod.getFirestore(app);
 
+          authMod.onAuthStateChanged(auth, function (user) {
+            currentUser = user || null;
+            if (currentUser) {
+              subscribeToSyncRoom();
+            }
+          });
+
           if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
             await authMod.signInWithCustomToken(auth, __initial_auth_token);
-          } else {
+          } else if (!auth.currentUser) {
             await authMod.signInAnonymously(auth);
           }
 
           currentUser = auth.currentUser;
           if (!currentUser) {
-            updateCloudSyncUi("Auth Failed", "bg-red-500", "Could not authenticate session");
+            lastCloudError = "auth/no-user";
+            updateCloudSyncUi("Auth Failed", "bg-red-500", "Anonymous sign-in returned no user. Enable Anonymous Auth in Firebase.");
             return;
           }
 
           subscribeToSyncRoom();
         } catch (err) {
           console.error("Cloud sync init failed:", err);
-          updateCloudSyncUi("Local Mode", "bg-overcast", "Offline fallback active (changes saved locally)");
+          const code = err && err.code ? err.code : "init-failed";
+          lastCloudError = code + ": " + (err && err.message ? err.message : "Offline fallback");
+          updateCloudSyncUi("Local Mode", "bg-overcast", "Firebase init failed for " + resolvedConfig.projectId);
         }
       }
 
@@ -2081,254 +2124,22 @@
       bindClick("btn-open-cloud-sync", function () {
         const roomInput = document.getElementById("input-sync-room");
         if (roomInput) roomInput.value = syncRoomId;
+        updateCloudSyncUi(
+          document.getElementById("cloud-sync-label").textContent || "Cloud Sync",
+          currentUser ? "bg-done-accent" : "bg-overcast",
+          "Project: " + USER_FIREBASE_CONFIG.projectId + " • Room: " + syncRoomId
+        );
         openModal("cloud-sync-modal");
       });
       bindClick("btn-close-cloud-sync", function () { closeModal("cloud-sync-modal"); });
       bindClick("btn-done-cloud-sync", function () { closeModal("cloud-sync-modal"); });
       bindClick("btn-force-cloud-push", function () {
-        writeStateToCloudNow();
-        showToast("Pushed latest state to Firebase");
-      });
-      bindClick("btn-save-sync-room", function () {
-        const roomInput = document.getElementById("input-sync-room");
-        const clean = (roomInput ? roomInput.value : "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
-        if (!clean) {
-          showToast("Enter a valid room code (letters, numbers, dashes)");
-          return;
-        }
-        syncRoomId = clean;
-        try { localStorage.setItem(LOCAL_ROOM_KEY, syncRoomId); } catch (e) {}
-        subscribeToSyncRoom();
-        showToast("Joined sync room: " + syncRoomId);
-      });
-
-      // Task Form Submit (Supports Single Edit OR Multi-Day + Multi-Week Add)
-      const taskForm = document.getElementById("task-form");
-      if (taskForm) {
-        taskForm.addEventListener("submit", function (ev) {
-          ev.preventDefault();
-          const wId = document.getElementById("task-edit-week-id").value;
-          const editId = document.getElementById("task-edit-id").value;
-          const singleDay = document.getElementById("task-day").value;
-          const phase = document.getElementById("task-phase").value;
-          const accent = document.getElementById("task-accent").value;
-          const text = document.getElementById("task-text").value.trim();
-          const repeatWeeks = Number(document.getElementById("task-repeat").value) || 1;
-          if (!text) return;
-
-          pushUndoSnapshot();
-
-          if (editId) {
-            const w = findWeekById(wId) || getActiveWeek();
-            const existing = w.tasks.find(function (t) { return t.id === editId; });
-            if (existing) {
-              existing.day = singleDay;
-              existing.phase = phase;
-              existing.accent = accent;
-              existing.text = text;
-            }
-            saveState(false);
-            renderAll();
-            closeModal("task-modal");
-            showToast("Task updated");
-            return;
-          }
-
-          const targetWeeks = getTargetWeeksFrom(wId || state.activeWeekId, repeatWeeks);
-          const daysToAdd = selectedTaskDays.length > 0 ? selectedTaskDays : [state.mobileDayId || "mon"];
-          let added = 0;
-
-          targetWeeks.forEach(function (tw, wIdx) {
-            daysToAdd.forEach(function (dId, dIdx) {
-              const dup = tw.tasks.some(function (t) {
-                return t.day === dId && t.phase === phase && t.text.trim().toLowerCase() === text.toLowerCase();
-              });
-              if (!dup) {
-                tw.tasks.push({
-                  id: tw.id + "-custom-" + Date.now().toString(36) + "-" + wIdx + "-" + dIdx,
-                  day: dId,
-                  phase: phase,
-                  accent: accent,
-                  text: text,
-                  done: false
-                });
-                added += 1;
-              }
-            });
-          });
-
-          saveState(true);
-          renderAll();
-          closeModal("task-modal");
-          showToast("Added " + added + " task" + (added === 1 ? "" : "s") + " across " + targetWeeks.length + " week" + (targetWeeks.length === 1 ? "" : "s"));
-        });
-      }
-
-      bindClick("btn-delete-task", function () {
-        const wId = document.getElementById("task-edit-week-id").value;
-        const editId = document.getElementById("task-edit-id").value;
-        if (!editId) return;
-        const w = findWeekById(wId) || getActiveWeek();
-        pushUndoSnapshot();
-        w.tasks = w.tasks.filter(function (t) { return t.id !== editId; });
-        saveState(false);
-        renderAll();
-        closeModal("task-modal");
-        showToast("Task deleted");
-      });
-
-      // Weekly Goal Form Submit (Supports Single Edit OR Multi-Week Repeat)
-      const goalForm = document.getElementById("goal-form");
-      if (goalForm) {
-        goalForm.addEventListener("submit", function (ev) {
-          ev.preventDefault();
-          const wId = document.getElementById("goal-week-id").value;
-          const editId = document.getElementById("goal-edit-id").value;
-          const tag = document.getElementById("goal-tag").value;
-          const text = document.getElementById("goal-text").value.trim();
-          const repeatWeeks = Number(document.getElementById("goal-repeat").value) || 1;
-          if (!text) return;
-
-          pushUndoSnapshot();
-
-          if (editId) {
-            const w = findWeekById(wId) || getActiveWeek();
-            const existing = (w.customGoals || []).find(function (g) { return g.id === editId; });
-            if (existing) {
-              existing.tag = tag;
-              existing.text = text;
-            }
-            saveState(false);
-            renderAll();
-            closeModal("goal-modal");
-            showToast("Weekly goal updated");
-            return;
-          }
-
-          const targetWeeks = getTargetWeeksFrom(wId || state.activeWeekId, repeatWeeks);
-          let added = 0;
-
-          targetWeeks.forEach(function (tw, idx) {
-            if (!Array.isArray(tw.customGoals)) tw.customGoals = [];
-            const dup = tw.customGoals.some(function (g) {
-              return g.tag === tag && g.text.trim().toLowerCase() === text.toLowerCase();
-            });
-            if (!dup) {
-              tw.customGoals.push({
-                id: tw.id + "-goal-" + Date.now().toString(36) + "-" + idx,
-                tag: tag,
-                text: text,
-                done: false
-              });
-              added += 1;
-            }
-          });
-
-          saveState(true);
-          renderAll();
-          closeModal("goal-modal");
-          showToast("Added goal to " + added + " week" + (added === 1 ? "" : "s"));
-        });
-      }
-
-      bindClick("btn-delete-goal", function () {
-        const wId = document.getElementById("goal-week-id").value;
-        const editId = document.getElementById("goal-edit-id").value;
-        if (!editId) return;
-        const w = findWeekById(wId) || getActiveWeek();
-        pushUndoSnapshot();
-        w.customGoals = (w.customGoals || []).filter(function (g) { return g.id !== editId; });
-        saveState(false);
-        renderAll();
-        closeModal("goal-modal");
-        showToast("Weekly goal deleted");
-      });
-
-      // Upgraded Import Pack Parser (Goals + Multi-Day Tasks + Multi-Week Repeat)
-      bindClick("btn-confirm-import-pack", function () {
-        const ta = document.getElementById("import-pack-textarea");
-        const repeatEl = document.getElementById("import-pack-repeat");
-        const raw = (ta ? ta.value : "").trim();
-        if (!raw) return;
-
-        const repeatWeeks = repeatEl ? Number(repeatEl.value) || 1 : 1;
-        const targetWeeks = getTargetWeeksFrom(getActiveWeek().id, repeatWeeks);
-        const lines = raw.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
-        const validPhases = ["p1", "p2", "p3", "p4", "p5"];
-        const validTags = ["FITNESS", "FOOD", "AWS", "JAVA", "FIQH", "HABIT"];
-
-        let addedTasks = 0;
-        let addedGoals = 0;
-
-        pushUndoSnapshot();
-
-        lines.forEach(function (line, lineIdx) {
-          const parts = line.split("|").map(function (p) { return p.trim(); });
-          if (parts.length < 3) return;
-
-          // Goal line: goal | TAG | Goal Text
-          if (parts[0].toLowerCase() === "goal") {
-            const rawTag = parts[1].toUpperCase();
-            const tag = validTags.indexOf(rawTag) !== -1 ? rawTag : "HABIT";
-            const text = parts.slice(2).join(" | ").trim();
-            if (!text) return;
-
-            targetWeeks.forEach(function (tw, wIdx) {
-              if (!Array.isArray(tw.customGoals)) tw.customGoals = [];
-              const dup = tw.customGoals.some(function (g) {
-                return g.tag === tag && g.text.trim().toLowerCase() === text.toLowerCase();
-              });
-              if (!dup) {
-                tw.customGoals.push({
-                  id: tw.id + "-impg-" + Date.now().toString(36) + "-" + wIdx + "-" + lineIdx,
-                  tag: tag,
-                  text: text,
-                  done: false
-                });
-                addedGoals += 1;
-              }
-            });
-            return;
-          }
-
-          // Task line: day(s) | phase | color | Task Text
-          if (parts.length < 4) return;
-          const days = expandDayToken(parts[0]);
-          const phase = parts[1].toLowerCase();
-          const accent = parts[2].toLowerCase();
-          const text = parts.slice(3).join(" | ").trim();
-
-          if (days.length === 0 || validPhases.indexOf(phase) === -1 || !text) return;
-          const safeAccent = ["dusty", "lavender", "overcast"].indexOf(accent) !== -1 ? accent : "dusty";
-
-          targetWeeks.forEach(function (tw, wIdx) {
-            days.forEach(function (dId, dIdx) {
-              const dup = tw.tasks.some(function (t) {
-                return t.day === dId && t.phase === phase && t.text.trim().toLowerCase() === text.toLowerCase();
-              });
-              if (!dup) {
-                tw.tasks.push({
-                  id: tw.id + "-impt-" + Date.now().toString(36) + "-" + wIdx + "-" + lineIdx + "-" + dIdx,
-                  day: dId,
-                  phase: phase,
-                  accent: safeAccent,
-                  text: text,
-                  done: false
-                });
-                addedTasks += 1;
-              }
-            });
-          });
-        });
-
-        if (addedTasks > 0 || addedGoals > 0) {
-          if (ta) ta.value = "";
-          saveState(true);
-          renderAll();
-          closeModal("import-pack-modal");
-          showToast("Imported " + addedGoals + " goals & " + addedTasks + " tasks across " + targetWeeks.length + " week" + (targetWeeks.length === 1 ? "" : "s") + "!");
+        if (!currentUser) {
+          initCloudSync();
+          showToast("Retrying Firebase sign-in & sync...");
         } else {
-          showToast("No new valid lines found. Click 'Insert Example' to see the format.");
+          writeStateToCloudNow();
+          showToast("Pushed latest state to Firebase");
         }
       });
 
