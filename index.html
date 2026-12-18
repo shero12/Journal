@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Goal Atlas" />
+  <meta name="theme-color" content="#F7F6F4" />
+  <title>6-Month Executive Goal Atlas &amp; Weekly Swimlanes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            dusty: {
+              DEFAULT: '#96858F',
+              dark: '#7A6873',
+              light: '#F3EFF1'
+            },
+            lavender: {
+              DEFAULT: '#6D7993',
+              dark: '#525D75',
+              light: '#EEF1F6'
+            },
+            overcast: {
+              DEFAULT: '#9099A2',
+              dark: '#6E7780',
+              light: '#F1F3F5'
+            },
+            paper: {
+              DEFAULT: '#D5D5D5',
+              cream: '#F7F6F4',
+              tint: '#ECEAE6'
+            },
+            ink: {
+              DEFAULT: '#23272F',
+              muted: '#5A6270'
+            },
+            done: {
+              bg: '#E3F1E7',
+              border: '#6FA380',
+              text: '#1F4E33',
+              accent: '#2D7A50'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F7F6F4;
+      color: #23272F;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .progress-smooth {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Prevent iOS Safari awkward auto-zoom on form focus */
+    @media (max-width: 767px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+    }
+
+    /* Drag-and-drop visual states */
+    .task-card-draggable {
+      touch-action: pan-y;
+    }
+    .task-card-dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    .drop-zone-active {
+      background-color: #EEF1F6 !important;
+      outline: 2px dashed #6D7993;
+      outline-offset: -3px;
+    }
+    .mobile-day-pill-drop {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 3px #2D7A50;
+    }
+
+    /* Custom subtle scrollbars */
+    .atlas-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .atlas-scroll::-webkit-scrollbar-track {
+      background: #ECEAE6;
+      border-radius: 999px;
+    }
+    .atlas-scroll::-webkit-scrollbar-thumb {
+      background: #96858F;
+      border-radius: 999px;
+    }
+
+    /* Safe bottom padding on phones for fixed bottom nav */
+    .mobile-bottom-spacer {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 768px) {
+      .mobile-bottom-spacer {
+        padding-bottom: 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen mobile-bottom-spacer">
+
+  <!-- Non-Blocking Toast Host -->
+  <div id="toast-host" class="fixed bottom-20 md:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-paper shadow-2xs">
+    <div class="max-w-[1520px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+      <!-- Brand + Active Week Indicator -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-dusty text-white flex items-center justify-center font-extrabold text-xs sm:text-sm shadow-2xs shrink-0">
+          6M
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-ink truncate">
+              6-Month Goal Atlas
+            </h1>
+            <span id="header-progress-pill" class="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-done-bg border border-done-border text-done-text text-[11px] font-bold shrink-0">
+              0% Week
+            </span>
+          </div>
+          <p id="header-active-week-subtitle" class="text-[11px] sm:text-xs text-ink-muted truncate">
+            Dec 2026 • Week 2 (Dec 13–19)
+          </p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center p-1 rounded-xl bg-paper-cream border border-paper" role="tablist">
+        <button type="button" data-nav-view="overview" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+          Overview
+        </button>
+        <button type="button" data-nav-view="calendar" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+          Weekly Calendar
+        </button>
+        <button type="button" data-nav-view="notes" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+          Notes &amp; Journal
+        </button>
+      </nav>
+
+      <!-- Right Controls: Cloud Sync Pill, Undo, + Task -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="btn-open-cloud-sync" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-[11px] sm:text-xs font-bold text-ink transition cursor-pointer" title="Cloud Sync Settings">
+          <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+          <span id="cloud-sync-label" class="max-w-[92px] sm:max-w-none truncate">Connecting...</span>
+        </button>
+
+        <button type="button" id="btn-undo" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink disabled:opacity-40 transition cursor-pointer" title="Undo (Ctrl+Z)" disabled>
+          ↶ Undo
+        </button>
+
+        <button type="button" id="btn-open-add-task-top" class="hidden md:inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+          + Task
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout (Sidebar + Active Panel) -->
+  <div id="workspace-grid" class="max-w-[1520px] mx-auto px-3 sm:px-6 pt-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- Left Sidebar: Months & Weeks Selector (Hidden in full-width Calendar view) -->
+    <aside id="workspace-sidebar" class="lg:col-span-3 space-y-4">
+      <div class="bg-white border border-paper rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-lavender-dark">6-Month Timeline</span>
+            <h2 class="text-sm font-extrabold text-ink">Months &amp; Weeks</h2>
+          </div>
+          <span id="sidebar-overall-pct" class="px-2 py-0.5 rounded-lg bg-done-bg border border-done-border text-done-text text-[11px] font-bold">
+            0%
+          </span>
+        </div>
+
+        <!-- Month Selector Pills -->
+        <div id="month-selector-grid" class="grid grid-cols-3 lg:grid-cols-2 gap-1.5"></div>
+
+        <!-- Weeks in Selected Month -->
+        <div class="pt-2 border-t border-paper space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-ink-muted">
+            <span id="sidebar-month-title">December 2026</span>
+            <span>Select Week</span>
+          </div>
+          <div id="week-selector-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Quick Fitness & Bulk Actions Card -->
+      <div class="bg-white border border-paper rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-dusty-dark">Fast Bulk Tools</span>
+          <span class="px-2 py-0.5 rounded-md bg-dusty-light text-dusty-dark text-[10px] font-bold">Multi-Week</span>
+        </div>
+        <p class="text-xs text-ink-muted leading-relaxed">
+          Add repeating tasks/goals across 4, 12, or all weeks at once—or sync your 12-week progressive core circuit.
+        </p>
+        <div class="space-y-2">
+          <button type="button" id="btn-sidebar-import-pack" class="w-full px-3 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+            ⚡ Bulk Add Goals &amp; Tasks
+          </button>
+          <button type="button" id="btn-inject-12w-exercises" class="w-full px-3 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+            ↻ Sync 12-Week Exercises
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main Panel (Expands to 12 cols in Calendar view) -->
+    <main id="workspace-main" class="lg:col-span-9 space-y-5 min-w-0">
+
+      <!-- VIEW 1: OVERVIEW (Monthly Roadmap + Weekly Goals for Every Week) -->
+      <section id="view-overview" class="space-y-5">
+        <!-- Executive Month Hero -->
+        <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-lavender-dark">Active Month Focus</span>
+              <h2 id="overview-month-heading" class="text-base sm:text-xl font-extrabold text-ink">
+                December 2026 • Foundations &amp; Momentum
+              </h2>
+            </div>
+            <span id="overview-month-stats" class="px-3 py-1 rounded-xl bg-done-bg border border-done-border text-done-text text-xs font-bold self-start sm:self-auto">
+              0 / 0 tasks done
+            </span>
+          </div>
+          <div class="w-full h-2.5 bg-paper-cream rounded-full overflow-hidden border border-paper">
+            <div id="overview-month-bar" class="progress-smooth h-full bg-done-accent rounded-full" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Weekly Goals for Every Week (with + Goal button on each week card) -->
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-dusty-dark">Monthly Goal Breakdown</span>
+              <h3 id="weekly-goals-section-title" class="text-base font-extrabold text-ink">
+                Weekly Goals for Every Week • Dec 2026
+              </h3>
+            </div>
+            <span class="text-xs text-ink-muted">Click <strong>+ Goal</strong> on any week (and repeat across 4–12 weeks if you want!)</span>
+          </div>
+
+          <div id="weekly-goals-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: WEEKLY CALENDAR (Desktop 7-Col Drag & Drop + Mobile Day-by-Day) -->
+      <section id="view-calendar" class="hidden space-y-4">
+        <!-- Calendar Header & Compact Month/Week Switcher Bar -->
+        <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs space-y-3">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-dusty-dark">Drag Tasks Between Days &amp; Phases</span>
+              <h2 id="calendar-week-title" class="text-base sm:text-lg font-extrabold text-ink">
+                Week 2 • Dec 13–19, 2026
+              </h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper">
+                <button type="button" data-cal-filter="all" class="cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">All</button>
+                <button type="button" data-cal-filter="open" class="cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">Remaining</button>
+              </div>
+              <button type="button" id="btn-cal-bulk-pack" class="px-3 py-1.5 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+                ⚡ Bulk Add
+              </button>
+              <button type="button" id="btn-cal-add-task" class="px-3 py-1.5 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+                + Add Task
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact Inline Month & Week Dropdowns (replaces bulky left sidebar on Calendar) -->
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-paper/80 text-xs">
+            <label for="cal-month-select" class="font-bold text-ink-muted">Month:</label>
+            <select id="cal-month-select" class="bg-paper-cream border border-paper rounded-xl px-3 py-1.5 font-bold text-ink focus:outline-none focus:border-lavender cursor-pointer"></select>
+
+            <label for="cal-week-select" class="font-bold text-ink-muted ml-1">Week:</label>
+            <select id="cal-week-select" class="bg-paper-cream border border-paper rounded-xl px-3 py-1.5 font-bold text-ink focus:outline-none focus:border-lavender cursor-pointer"></select>
+
+            <button type="button" id="btn-cal-inject-12w" class="ml-auto px-3 py-1.5 rounded-xl bg-dusty-light hover:bg-dusty text-dusty-dark hover:text-white border border-dusty/40 font-bold transition cursor-pointer">
+              ↻ Sync 12-Week Exercises
+            </button>
+          </div>
+
+          <!-- Active Week Progress Bar -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span id="calendar-week-progress-text" class="text-ink-muted">0 of 0 completed</span>
+              <span id="calendar-week-pct" class="text-done-accent">0%</span>
+            </div>
+            <div class="w-full h-2 bg-paper-cream rounded-full overflow-hidden border border-paper">
+              <div id="calendar-week-bar" class="progress-smooth h-full bg-done-accent rounded-full" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MOBILE DAY-BY-DAY CALENDAR (Visible below md) -->
+        <div class="md:hidden space-y-3">
+          <!-- Day Switcher Pills (Also Drop Targets for Touch Drag) -->
+          <div id="mobile-day-pills" class="grid grid-cols-7 gap-1 bg-white border border-paper rounded-2xl p-2 shadow-2xs"></div>
+          <div class="text-[11px] text-center text-ink-muted font-medium">
+            Tip: Hold <strong>⋮⋮</strong> and slide onto a day pill above to move a task
+          </div>
+          <!-- Selected Day Tasks Grouped by Phase -->
+          <div id="mobile-day-content" class="space-y-3"></div>
+        </div>
+
+        <!-- DESKTOP 7-COLUMN SWIMLANE GRID (Visible md and up) -->
+        <div class="hidden md:block bg-white border border-paper rounded-2xl shadow-2xs overflow-hidden">
+          <div class="atlas-scroll overflow-x-auto">
+            <table class="w-full min-w-[980px] border-collapse table-fixed">
+              <thead>
+                <tr id="desktop-calendar-thead" class="bg-paper-cream border-b border-paper"></tr>
+              </thead>
+              <tbody id="desktop-calendar-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: NOTES, OBSTACLES & FITNESS CHECK-IN -->
+      <section id="view-notes" class="hidden space-y-4">
+        <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-paper pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-lavender-dark">Auto-Saved to Cloud</span>
+              <h2 id="notes-week-heading" class="text-base sm:text-lg font-extrabold text-ink">
+                Weekly Journal &amp; Fitness Log
+              </h2>
+            </div>
+            <span id="notes-status" class="text-xs font-bold text-done-accent">Ready</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label for="note-wins" class="block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Study Wins &amp; Takeaways (AWS / Java / Fiqh)
+              </label>
+              <textarea id="note-wins" rows="5" placeholder="Key lessons learned, labs finished, or breakthroughs this week..." class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="note-fitness" class="block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Yes To Fitness, Core Reps &amp; Whole-Food Log
+              </label>
+              <textarea id="note-fitness" rows="5" placeholder="How did Fri/Sat Yes To Fitness feel? Core circuit reps completed? Whole-food protein wins?" class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+            </div>
+
+            <div class="space-y-1.5 md:col-span-2">
+              <label for="note-blockers" class="block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Obstacles, Energy &amp; 9:30 PM Sleep Adjustments
+              </label>
+              <textarea id="note-blockers" rows="4" placeholder="Any schedule friction, fatigue signals, or adjustments for next week..." class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Utility Footer Bar -->
+      <footer class="bg-white border border-paper rounded-2xl p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-open-import-pack" class="px-3 py-1.5 rounded-xl bg-lavender hover:bg-lavender-dark text-white font-bold transition cursor-pointer">
+            + Import Pack
+          </button>
+          <button type="button" id="btn-export-json" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper font-bold text-ink transition cursor-pointer">
+            Export JSON
+          </button>
+          <label class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper font-bold text-ink transition cursor-pointer">
+            Import JSON
+            <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-open-reset" class="px-3 py-1.5 rounded-xl bg-white hover:bg-dusty-light border border-paper font-bold text-dusty-dark transition cursor-pointer">
+            Reset Atlas
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR (Visible below md) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-paper shadow-lg" style="padding-bottom: env(safe-area-inset-bottom);">
+    <div class="grid grid-cols-4 gap-1 px-2 py-1.5">
+      <button type="button" data-nav-view="overview" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">
+        <span class="text-base leading-none mb-0.5">◎</span>
+        <span>Overview</span>
+      </button>
+      <button type="button" data-nav-view="calendar" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">
+        <span class="text-base leading-none mb-0.5">▦</span>
+        <span>Calendar</span>
+      </button>
+      <button type="button" data-nav-view="notes" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">
+        <span class="text-base leading-none mb-0.5">✎</span>
+        <span>Notes</span>
+      </button>
+      <button type="button" id="btn-mobile-add-task" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold bg-dusty text-white shadow-2xs cursor-pointer">
+        <span class="text-base leading-none mb-0.5">+</span>
+        <span>Task</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ADD / EDIT TASK MODAL (WITH MULTI-DAY & REPEAT-WEEKS SUPPORT) -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <h3 id="task-modal-title" class="text-base font-extrabold text-ink">Add Task</h3>
+        <button type="button" id="btn-close-task-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <form id="task-form" class="space-y-3.5">
+        <input type="hidden" id="task-edit-id" value="" />
+        <input type="hidden" id="task-edit-week-id" value="" />
+
+        <!-- Single Day Dropdown (Shown when Editing an existing task) -->
+        <div id="wrap-task-single-day" class="hidden">
+          <label for="task-day" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Day</label>
+          <select id="task-day" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+            <option value="sun">Sunday</option>
+            <option value="mon">Monday</option>
+            <option value="tue">Tuesday</option>
+            <option value="wed">Wednesday</option>
+            <option value="thu">Thursday</option>
+            <option value="fri">Friday</option>
+            <option value="sat">Saturday</option>
+          </select>
+        </div>
+
+        <!-- Multi-Day Picker (Shown when Adding a new task) -->
+        <div id="wrap-task-multi-days" class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-ink-muted">Days (Tap one or many)</label>
+            <div class="flex items-center gap-1">
+              <button type="button" data-day-preset="all" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper text-[10px] font-bold text-ink cursor-pointer">All</button>
+              <button type="button" data-day-preset="workdays" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper text-[10px] font-bold text-ink cursor-pointer">Mon–Thu</button>
+              <button type="button" data-day-preset="offdays" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper text-[10px] font-bold text-ink cursor-pointer">Fri–Sun</button>
+            </div>
+          </div>
+          <div id="task-multi-day-pills" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="task-phase" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Phase</label>
+            <select id="task-phase" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="p1">1. Start First (6 AM)</option>
+              <option value="p2">2. Pre-Study Review</option>
+              <option value="p3">3. Main Focus</option>
+              <option value="p4">4. After Study / PM</option>
+              <option value="p5">5. Night (Pre-9:30)</option>
+            </select>
+          </div>
+          <div>
+            <label for="task-accent" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Color Tag</label>
+            <select id="task-accent" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="dusty">Dusty (Core / Fiqh)</option>
+              <option value="lavender">Lavender (Study / Sleep)</option>
+              <option value="overcast">Overcast (Work / Gym)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Repeat Across Weeks (Shown when Adding a new task) -->
+        <div id="wrap-task-repeat">
+          <label for="task-repeat" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Repeat Across Weeks</label>
+          <select id="task-repeat" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+            <option value="1">This week only (1 week)</option>
+            <option value="4">Next 4 weeks (1 month)</option>
+            <option value="12">Next 12 weeks (3 months)</option>
+            <option value="99">All remaining weeks in Atlas</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="task-text" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Task Description</label>
+          <input id="task-text" type="text" required placeholder="e.g., Drink 2.5L Water or Pack Whole-Food Lunch" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-lavender" />
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-paper">
+          <button type="button" id="btn-delete-task" class="hidden px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">
+            Delete
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-task-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT WEEKLY GOAL MODAL (WITH REPEAT-WEEKS SUPPORT) -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <h3 id="goal-modal-title" class="text-base font-extrabold text-ink">Add Weekly Goal</h3>
+        <button type="button" id="btn-close-goal-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <form id="goal-form" class="space-y-3">
+        <input type="hidden" id="goal-week-id" value="" />
+        <input type="hidden" id="goal-edit-id" value="" />
+        <div>
+          <label for="goal-tag" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Category Tag</label>
+          <select id="goal-tag" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+            <option value="FITNESS">FITNESS (Yes To Fitness / Core)</option>
+            <option value="FOOD">FOOD (Whole Foods / Protein)</option>
+            <option value="AWS">AWS (SAA-C03)</option>
+            <option value="JAVA">JAVA (Programming)</option>
+            <option value="FIQH">FIQH (Fiqh al-Nafs)</option>
+            <option value="HABIT">HABIT (Sleep / Routine)</option>
+          </select>
+        </div>
+        <div id="wrap-goal-repeat">
+          <label for="goal-repeat" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Repeat Across Weeks</label>
+          <select id="goal-repeat" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+            <option value="1">This week only (1 week)</option>
+            <option value="4">Next 4 weeks (1 month)</option>
+            <option value="12">Next 12 weeks (3 months)</option>
+            <option value="99">All remaining weeks in Atlas</option>
+          </select>
+        </div>
+        <div>
+          <label for="goal-text" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Goal Description</label>
+          <input id="goal-text" type="text" required placeholder="e.g., No chips/cookies Mon–Thu + 2x Core Circuit" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-lavender" />
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-paper">
+          <button type="button" id="btn-delete-goal" class="hidden px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">
+            Delete
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-goal-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Save Goal</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- IMPORT PACK MODAL (FAST BULK GOALS + TASKS ACROSS MULTIPLE WEEKS) -->
+  <div id="import-pack-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-xl w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Bulk Add Goals &amp; Tasks (Import Pack)</h3>
+          <p class="text-xs text-ink-muted">Paste multiple lines at once and apply them across 1, 4, 12, or all weeks.</p>
+        </div>
+        <button type="button" id="btn-close-import-pack" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Quick Syntax Cheat Sheet + Insert Example -->
+      <div class="bg-paper-cream border border-paper rounded-xl p-3 space-y-1.5 text-[11px] text-ink-muted">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-ink uppercase tracking-wider text-[10px]">Quick Line Formats</span>
+          <button type="button" id="btn-insert-pack-example" class="px-2 py-0.5 rounded-md bg-white hover:bg-lavender-light border border-paper text-lavender-dark font-bold cursor-pointer">
+            Insert Example
+          </button>
+        </div>
+        <div>• <strong>Weekly Goal:</strong> <code>goal | FOOD | 100g protein &amp; zero chips daily</code></div>
+        <div>• <strong>Multi-Day Task:</strong> <code>mon, wed, fri | p1 | dusty | Drink 16oz Water</code></div>
+        <div>• <strong>Shortcuts:</strong> use <code>all</code> (every day), <code>workdays</code> (Mon–Thu), or <code>offdays</code> (Fri–Sun)</div>
+      </div>
+
+      <!-- Repeat Across Weeks Selector -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-lavender-light/50 border border-lavender/35 rounded-xl p-3">
+        <label for="import-pack-repeat" class="text-xs font-bold text-ink">Apply this pack to:</label>
+        <select id="import-pack-repeat" class="bg-white border border-paper rounded-xl px-3 py-1.5 text-xs font-bold text-ink">
+          <option value="1">Active week only (1 week)</option>
+          <option value="4" selected>Next 4 weeks (1 month)</option>
+          <option value="12">Next 12 weeks (3 months)</option>
+          <option value="99">All remaining weeks in Atlas</option>
+        </select>
+      </div>
+
+      <textarea id="import-pack-textarea" rows="6" placeholder="goal | FOOD | Eat whole foods &amp; high protein daily&#10;workdays | p1 | overcast | Pack whole-food lunch for SFL4&#10;all | p5 | lavender | 10-Min Stretch Before 9:30 PM Sleep" class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-xs font-mono text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+
+      <div class="bg-dusty-light/60 border border-dusty/40 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="text-xs text-ink">
+          <strong>1-Click 12-Week Fitness Pack:</strong> Sync all 7 progressive exercises (Mon &amp; Wed 6 AM) + Fri/Sat Yes To Fitness.
+        </div>
+        <button type="button" id="btn-modal-inject-12w" class="px-3 py-1.5 rounded-lg bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shrink-0 cursor-pointer">
+          Load 12 Weeks Now
+        </button>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-paper">
+        <button type="button" id="btn-cancel-import-pack" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+        <button type="button" id="btn-confirm-import-pack" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Import Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRMATION MODAL -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-extrabold text-ink">Reset 6-Month Atlas?</h3>
+      <p class="text-xs sm:text-sm text-ink-muted leading-relaxed">
+        Restores the fresh 6-month schedule (with your 12-week Mon/Wed Core Circuit and Fri/Sat Yes To Fitness pre-loaded). You can press Undo right after if needed.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-paper">
+        <button type="button" id="btn-cancel-reset" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+        <button type="button" id="btn-confirm-reset" class="px-4 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold cursor-pointer">Reset Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOUD SYNC SETTINGS MODAL -->
+  <div id="cloud-sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Firebase Cloud Sync</h3>
+          <p id="cloud-sync-detail" class="text-xs text-ink-muted">Connecting to journal-3c613...</p>
+        </div>
+        <button type="button" id="btn-close-cloud-sync" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="bg-paper-cream border border-paper rounded-xl p-3 space-y-1">
+          <div class="font-bold text-ink-muted uppercase tracking-wider text-[10px]">Session User ID</div>
+          <div id="cloud-sync-uid" class="font-mono text-[11px] text-ink break-all">Pending authentication...</div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="input-sync-room" class="block text-xs font-bold uppercase tracking-wider text-ink-muted">
+            Sync Room Code (Use the same code on laptop &amp; phone)
+          </label>
+          <div class="flex gap-2">
+            <input id="input-sync-room" type="text" class="flex-1 bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-mono text-ink focus:outline-none focus:border-lavender" />
+            <button type="button" id="btn-save-sync-room" class="px-3.5 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white font-bold cursor-pointer">
+              Join Room
+            </button>
+          </div>
+          <p class="text-[11px] text-ink-muted">
+            Bookmark URL tip: add <code>?room=your-secret-word</code> to your GitHub Pages link on both devices.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-paper">
+        <button type="button" id="btn-force-cloud-push" class="px-3.5 py-2.5 rounded-xl bg-done-accent hover:bg-[#236340] text-white text-xs font-bold cursor-pointer">
+          Sync Now
+        </button>
+        <button type="button" id="btn-done-cloud-sync" class="px-4 py-2.5 rounded-xl bg-paper-cream hover:bg-paper text-ink text-xs font-bold cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. FIREBASE CONFIGURATION & CLOUD SYNC VARIABLES
+      // =========================================================================
+      const USER_FIREBASE_CONFIG = {
+        apiKey: "AIzaSyDRgoPZsFuMm5GYTfc4DMprO0PPsXsoy_o",
+        authDomain: "journal-3c613.firebaseapp.com",
+        projectId: "journal-3c613",
+        storageBucket: "journal-3c613.firebasestorage.app",
+        messagingSenderId: "379260445212",
+        appId: "1:379260445212:web:f0b3b51139328282ec35d9"
+      };
+
+      const LOCAL_ROOM_KEY = "sherook_atlas_sync_room_v1";
+      const LOCAL_FALLBACK_KEY = "sherook_six_month_atlas_local_v2";
+      const appId = typeof __app_id !== "undefined" ? __app_id : "sherook-study-hub";
+
+      let fbDoc = null;
+      let fbSetDoc = null;
+      let fbOnSnapshot = null;
+      let fbServerTimestamp = null;
+      let db = null;
+      let auth = null;
+      let currentUser = null;
+      let unsubscribeSnapshot = null;
+      let cloudSaveTimer = null;
+      let lastLocalSaveTs = 0;
+      let hasReceivedRemoteSnapshot = false;
+      let lastCloudError = "";
+
+      function resolveInitialSyncRoom() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const urlRoom = (params.get("room") || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+          if (urlRoom) {
+            localStorage.setItem(LOCAL_ROOM_KEY, urlRoom);
+            return urlRoom;
+          }
+          const saved = (localStorage.getItem(LOCAL_ROOM_KEY) || "").trim();
+          if (saved) return saved;
+        } catch (e) {}
+        return "sherook-main-atlas";
+      }
+
+      let syncRoomId = resolveInitialSyncRoom();
+
+      // =========================================================================
+      // 2. STATIC CONSTANTS: DAYS, PHASES & 12-WEEK PROGRESSIVE EXERCISES
+      // =========================================================================
+      const DAYS = [
+        { id: "sun", short: "SUN", label: "SUN", role: "Off-Day", pill: "bg-dusty" },
+        { id: "mon", short: "MON", label: "MON", role: "Workday", pill: "bg-lavender" },
+        { id: "tue", short: "TUE", label: "TUE", role: "Workday", pill: "bg-lavender" },
+        { id: "wed", short: "WED", label: "WED", role: "Workday", pill: "bg-lavender" },
+        { id: "thu", short: "THU", label: "THU", role: "Workday", pill: "bg-lavender" },
+        { id: "fri", short: "FRI", label: "FRI", role: "Gym / Off", pill: "bg-overcast" },
+        { id: "sat", short: "SAT", label: "SAT", role: "Gym / Study", pill: "bg-dusty" }
+      ];
+
+      const PHASES = [
+        { id: "p1", title: "1. Start First • 6:00 AM", sub: "Wake, Prep & Mon/Wed Core Circuit" },
+        { id: "p2", title: "2. Pre-Study Review", sub: "10m Morning Active Recall" },
+        { id: "p3", title: "3. Main Focus", sub: "Study Sprints, Work Shifts & Yes To Fitness" },
+        { id: "p4", title: "4. After Study / PM", sub: "Daily Fiqh & Home Tasks" },
+        { id: "p5", title: "5. Night • Pre-9:30 PM", sub: "Resets & Protected Bedtime" }
+      ];
+
+      const EXERCISE_STAGES = [
+        {
+          stage: 1,
+          label: "Weeks 1–3 • Foundation",
+          moves: [
+            "Bodyweight Squats (12 reps × 2)",
+            "Push-Ups: Incline/Knee (6–8 reps × 2)",
+            "Forearm Plank (20 sec × 2)",
+            "Dead Bug (8/side × 2)",
+            "Bird-Dog (8/side × 2)",
+            "Glute Bridge (12 reps × 2)",
+            "Slow Mountain Climbers (8/side × 2)"
+          ]
+        },
+        {
+          stage: 2,
+          label: "Weeks 4–6 • Build",
+          moves: [
+            "Bodyweight Squats (15–18 reps × 2–3)",
+            "Push-Ups: Knee/Incline (10 reps × 2–3)",
+            "Forearm Plank (35 sec × 2–3)",
+            "Dead Bug (10/side × 2–3)",
+            "Bird-Dog (10/side × 2–3)",
+            "Glute Bridge (15 reps × 2–3)",
+            "Slow Mountain Climbers (10/side × 2–3)"
+          ]
+        },
+        {
+          stage: 3,
+          label: "Weeks 7–9 • Endurance",
+          moves: [
+            "Bodyweight Squats (20–25 reps × 3)",
+            "Push-Ups: 12 Knee or 6–8 Full (× 3)",
+            "Forearm Plank (50 sec × 3)",
+            "Dead Bug (12/side × 3)",
+            "Bird-Dog (12/side × 3)",
+            "Glute Bridge (20 reps × 3)",
+            "Slow Mountain Climbers (14/side × 3)"
+          ]
+        },
+        {
+          stage: 4,
+          label: "Weeks 10–12 • Strong & Steady",
+          moves: [
+            "Bodyweight Squats (30 reps × 3)",
+            "Push-Ups: 10–15 Full or 15 Knee (× 3)",
+            "Forearm Plank (60–75 sec × 3)",
+            "Dead Bug (15/side × 3)",
+            "Bird-Dog (15/side × 3)",
+            "Glute Bridge (25 reps × 3)",
+            "Slow Mountain Climbers (18–20/side × 3)"
+          ]
+        }
+      ];
+
+      function getExerciseStageForOffset(weekOffset) {
+        if (weekOffset < 3) return EXERCISE_STAGES[0];
+        if (weekOffset < 6) return EXERCISE_STAGES[1];
+        if (weekOffset < 9) return EXERCISE_STAGES[2];
+        return EXERCISE_STAGES[3];
+      }
+
+      const MONTH_BLUEPRINTS = [
+        {
+          id: "dec-2026",
+          short: "Dec '26",
+          title: "December 2026",
+          theme: "Foundations, Fitness Launch & Momentum",
+          weeks: [
+            { id: "w1", num: 1, label: "W1 • Dec 6–12", aws: "AWS W1: IAM, EC2 & Foundations", java: "Java W1: Variables & Expressions", fiqh: "Fiqh L001–002 Foundations" },
+            { id: "w2", num: 2, label: "W2 • Dec 13–19", aws: "AWS W2: L56–70 + Labs + Q4–5", java: "Java W2: L34–48 + Q3/CE3–5", fiqh: "Fiqh L002–003 Daily Habit" },
+            { id: "w3", num: 3, label: "W3 • Dec 20–26", aws: "AWS W3: RDS, Aurora & VPC", java: "Java W3: Control Flow & Loops", fiqh: "Fiqh L004–005 + Notes" },
+            { id: "w4", num: 4, label: "W4 • Dec 27–Jan 2", aws: "AWS W4: S3, CloudFront & Review", java: "Java W4: Methods & OOP Intro", fiqh: "Fiqh L006–007 Year-End Check" }
+          ]
+        },
+        {
+          id: "jan-2027",
+          short: "Jan '27",
+          title: "January 2027",
+          theme: "Deep Architecture & Endurance Build",
+          weeks: [
+            { id: "w5", num: 5, label: "W5 • Jan 3–9", aws: "AWS W5: Route 53 & Load Balancers", java: "Java W5: Classes & Constructors", fiqh: "Fiqh L008–009 + Muhasabah" },
+            { id: "w6", num: 6, label: "W6 • Jan 10–16", aws: "AWS W6: Decoupling (SQS/SNS/EB)", java: "Java W6: Inheritance & Polymorphism", fiqh: "Fiqh L010–011 + Notes" },
+            { id: "w7", num: 7, label: "W7 • Jan 17–23", aws: "AWS W7: Serverless (Lambda/API GW)", java: "Java W7: Arrays & ArrayLists", fiqh: "Fiqh L012–013 + Notes" },
+            { id: "w8", num: 8, label: "W8 • Jan 24–30", aws: "AWS W8: Security, KMS & WAF", java: "Java W8: Interfaces & Collections", fiqh: "Fiqh L014–015 Monthly Review" }
+          ]
+        },
+        {
+          id: "feb-2027",
+          short: "Feb '27",
+          title: "February 2027",
+          theme: "AWS Practice Exams & Stage 3–4 Fitness",
+          weeks: [
+            { id: "w9", num: 9, label: "W9 • Jan 31–Feb 6", aws: "AWS W9: Containers (ECS/EKS/Fargate)", java: "Java W9: Exceptions & File I/O", fiqh: "Fiqh L016–017 + Notes" },
+            { id: "w10", num: 10, label: "W10 • Feb 7–13", aws: "AWS W10: Hybrid, VPN & Direct Connect", java: "Java W10: Generics & Lambdas", fiqh: "Fiqh L018–019 + Notes" },
+            { id: "w11", num: 11, label: "W11 • Feb 14–20", aws: "AWS W11: Practice Exam #1 + Weak Areas", java: "Java W11: Streams & Unit Testing", fiqh: "Fiqh L020–021 + Notes" },
+            { id: "w12", num: 12, label: "W12 • Feb 21–27", aws: "AWS W12: Practice Exam #2 + Review", java: "Java W12: Mini Console Project", fiqh: "Fiqh L022–023 Monthly Review" }
+          ]
+        },
+        {
+          id: "mar-2027",
+          short: "Mar '27",
+          title: "March 2027",
+          theme: "SAA-C03 Readiness & Spring Boot Start",
+          weeks: [
+            { id: "w13", num: 13, label: "W13 • Feb 28–Mar 6", aws: "AWS W13: Practice Exam #3 (75%+)", java: "Java W13: Spring Boot Intro & REST", fiqh: "Fiqh L024–025 + Notes" },
+            { id: "w14", num: 14, label: "W14 • Mar 7–13", aws: "AWS W14: Final Domain Drill & Exam", java: "Java W14: Spring Data JPA", fiqh: "Fiqh L026–027 + Notes" },
+            { id: "w15", num: 15, label: "W15 • Mar 14–20", aws: "AWS W15: Portfolio Architecture Lab", java: "Java W15: REST API CRUD App", fiqh: "Fiqh L028–029 + Notes" },
+            { id: "w16", num: 16, label: "W16 • Mar 21–27", aws: "AWS W16: CI/CD & Cloud Deployment", java: "Java W16: API Security & Validation", fiqh: "Fiqh L030–031 Monthly Review" }
+          ]
+        },
+        {
+          id: "apr-2027",
+          short: "Apr '27",
+          title: "April 2027",
+          theme: "Cloud + Java Portfolio Build",
+          weeks: [
+            { id: "w17", num: 17, label: "W17 • Mar 28–Apr 3", aws: "Cloud Lab: Deploy Spring API on AWS", java: "Project: Backend Models & DB", fiqh: "Fiqh L032–033 + Notes" },
+            { id: "w18", num: 18, label: "W18 • Apr 4–10", aws: "Cloud Lab: S3 + CloudFront Frontend", java: "Project: Auth & Endpoints", fiqh: "Fiqh L034–035 + Notes" },
+            { id: "w19", num: 19, label: "W19 • Apr 11–17", aws: "Cloud Lab: Monitoring & CloudWatch", java: "Project: Testing & Refactor", fiqh: "Fiqh L036–037 + Notes" },
+            { id: "w20", num: 20, label: "W20 • Apr 18–24", aws: "Cloud Lab: Cost & Security Audit", java: "Project: Documentation & Demo", fiqh: "Fiqh L038–039 Monthly Review" }
+          ]
+        },
+        {
+          id: "may-2027",
+          short: "May '27",
+          title: "May 2027",
+          theme: "Interview Prep, Polish & Graduation",
+          weeks: [
+            { id: "w21", num: 21, label: "W21 • Apr 25–May 1", aws: "System Design Scenarios #1", java: "DSA & Coding Interview Drills #1", fiqh: "Fiqh L040–041 + Notes" },
+            { id: "w22", num: 22, label: "W22 • May 2–8", aws: "System Design Scenarios #2", java: "DSA & Coding Interview Drills #2", fiqh: "Fiqh L042–043 + Notes" },
+            { id: "w23", num: 23, label: "W23 • May 9–15", aws: "Resume & Architecture Walkthrough", java: "Mock Technical Interview Prep", fiqh: "Fiqh L044–045 + Notes" },
+            { id: "w24", num: 24, label: "W24 • May 16–22", aws: "6-Month Capstone Showcase", java: "Portfolio Launch & Applications", fiqh: "Fiqh L046–047 6-Month Reflection" }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 3. STATE BUILDER
+      // =========================================================================
+      function buildStandardWeekTasks(weekMeta, globalWeekIdx) {
+        const wId = weekMeta.id;
+        const stageOffset = Math.max(0, globalWeekIdx - 1);
+        const exStage = getExerciseStageForOffset(stageOffset);
+
+        const tasks = [];
+        let seq = 1;
+        function add(day, phase, accent, text, done) {
+          tasks.push({
+            id: wId + "-t" + (seq++),
+            day: day,
+            phase: phase,
+            accent: accent,
+            text: text,
+            done: Boolean(done)
+          });
+        }
+
+        // Phase 1: 6:00 AM Wake & Mon/Wed 7-Move Full-Body & Core Endurance Circuit
+        add("sun", "p1", "dusty", "6:00 AM Wake & Whole-Food Prep");
+        add("mon", "p1", "dusty", "6:00 AM Wake & Prep");
+        exStage.moves.forEach(function (moveText) {
+          add("mon", "p1", "dusty", moveText);
+        });
+        add("tue", "p1", "dusty", "6:00 AM Wake & Recovery Stretch");
+        add("wed", "p1", "dusty", "6:00 AM Wake & Prep");
+        exStage.moves.forEach(function (moveText) {
+          add("wed", "p1", "dusty", moveText);
+        });
+        add("thu", "p1", "dusty", "6:00 AM Wake & Recovery");
+        add("fri", "p1", "dusty", "6:00 AM Wake & Protein Breakfast");
+        add("sat", "p1", "dusty", "6:00 AM Wake & Protein Breakfast");
+
+        // Phase 2: Pre-Study Review
+        add("sun", "p2", "lavender", "Knowt Java Recall (10m)");
+        add("mon", "p2", "lavender", "Knowt Java Recall (10m)");
+        add("wed", "p2", "lavender", "Knowt Java Recall (10m)");
+        add("sat", "p2", "lavender", "Knowt AWS Recall (10m)");
+
+        // Phase 3: Main Focus
+        add("sun", "p3", "lavender", weekMeta.java);
+        add("mon", "p3", "lavender", "Java Code Drill");
+        add("mon", "p3", "overcast", "Work: SFL4 Shift");
+        add("tue", "p3", "overcast", "Work: SFL4 Shift");
+        add("wed", "p3", "lavender", "Java Code Drill");
+        add("wed", "p3", "overcast", "Work: SFL4 Shift");
+        add("thu", "p3", "overcast", "Work: SFL4 Shift");
+        add("fri", "p3", "overcast", "Yes To Fitness (8:30 AM)");
+        add("sat", "p3", "overcast", "Yes To Fitness (10:00 AM)");
+        add("sat", "p3", "lavender", weekMeta.aws);
+
+        // Phase 4: After Study / PM
+        add("sun", "p4", "dusty", weekMeta.fiqh + " (1.5h)");
+        add("sun", "p4", "overcast", "Meal Prep: Whole-Food Protein Bowls");
+        add("mon", "p4", "dusty", "Fiqh Daily Block (30m) + Notes");
+        add("tue", "p4", "dusty", "Fiqh Daily Block (30m) + Notes");
+        add("wed", "p4", "dusty", "Fiqh Daily Block (30m) + Notes");
+        add("thu", "p4", "dusty", "Fiqh Daily Block (30m) + Notes");
+        add("fri", "p4", "dusty", "Fiqh Off-Day Block (1.5h) + Notes");
+        add("fri", "p4", "overcast", "Laundry & Reset");
+        add("sat", "p4", "dusty", "Fiqh Off-Day Block (1.5h) + Notes");
+
+        // Phase 5: Night • Pre-9:30 PM
+        ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].forEach(function (d) {
+          add(d, "p5", "overcast", "Whole Foods / Zero Chips & Cookies Check");
+          add(d, "p5", "lavender", "9:30 PM Sleep");
+        });
+
+        return tasks;
+      }
+
+      function createDefaultState() {
+        const months = [];
+        let globalIdx = 0;
+
+        MONTH_BLUEPRINTS.forEach(function (mb) {
+          const weeks = mb.weeks.map(function (wm) {
+            const stageOffset = Math.max(0, globalIdx - 1);
+            const exStage = getExerciseStageForOffset(stageOffset);
+            const weekObj = {
+              id: wm.id,
+              num: wm.num,
+              label: wm.label,
+              tasks: buildStandardWeekTasks(wm, globalIdx),
+              customGoals: [
+                {
+                  id: wm.id + "-g-fit",
+                  tag: "FITNESS",
+                  text: "2× Yes To Fitness (Fri/Sat) + 2× Core Circuit (" + exStage.label + ")",
+                  done: false
+                },
+                {
+                  id: wm.id + "-g-food",
+                  tag: "FOOD",
+                  text: "Whole foods & high protein daily (no chips or cookies)",
+                  done: false
+                }
+              ],
+              notes: {
+                wins: "",
+                fitness: "",
+                blockers: ""
+              }
+            };
+            globalIdx += 1;
+            return weekObj;
+          });
+
+          months.push({
+            id: mb.id,
+            short: mb.short,
+            title: mb.title,
+            theme: mb.theme,
+            weeks: weeks
+          });
+        });
+
+        return {
+          activeView: "calendar",
+          activeMonthId: "dec-2026",
+          activeWeekId: "w2",
+          mobileDayId: "mon",
+          calendarFilter: "all",
+          months: months
+        };
+      }
+
+      let state = createDefaultState();
+      const undoStack = [];
+      const MAX_UNDO = 25;
+
+      function pushUndoSnapshot() {
+        try {
+          undoStack.push(JSON.stringify(state));
+          if (undoStack.length > MAX_UNDO) undoStack.shift();
+          updateUndoButton();
+        } catch (e) {}
+      }
+
+      function performUndo() {
+        if (undoStack.length === 0) return;
+        try {
+          const prev = JSON.parse(undoStack.pop());
+          if (prev && Array.isArray(prev.months)) {
+            state = prev;
+            saveState(true);
+            renderAll();
+            updateUndoButton();
+            showToast("Undid last change");
+          }
+        } catch (e) {}
+      }
+
+      function updateUndoButton() {
+        const btn = document.getElementById("btn-undo");
+        if (btn) btn.disabled = undoStack.length === 0;
+      }
+
+      function loadLocalFallback() {
+        try {
+          const raw = localStorage.getItem(LOCAL_FALLBACK_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.months) && parsed.months.length > 0) {
+              state = normalizeLoadedState(parsed);
+            }
+          }
+        } catch (e) {}
+      }
+
+      function normalizeLoadedState(parsed) {
+        const fallback = createDefaultState();
+        const months = Array.isArray(parsed.months) && parsed.months.length > 0 ? parsed.months : fallback.months;
+        months.forEach(function (m) {
+          (m.weeks || []).forEach(function (w) {
+            if (!Array.isArray(w.tasks)) w.tasks = [];
+            if (!Array.isArray(w.customGoals)) w.customGoals = [];
+            if (!w.notes || typeof w.notes !== "object") {
+              w.notes = { wins: "", fitness: "", blockers: "" };
+            }
+          });
+        });
+        return {
+          activeView: ["overview", "calendar", "notes"].indexOf(parsed.activeView) !== -1 ? parsed.activeView : "calendar",
+          activeMonthId: parsed.activeMonthId || months[0].id,
+          activeWeekId: parsed.activeWeekId || (months[0].weeks[0] ? months[0].weeks[0].id : "w2"),
+          mobileDayId: parsed.mobileDayId || "mon",
+          calendarFilter: parsed.calendarFilter === "open" ? "open" : "all",
+          months: months
+        };
+      }
+
+      // =========================================================================
+      // 4. HELPERS: LOOKUPS, MULTI-WEEK SLICING, ESCAPING & TOASTS
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showToast(msg) {
+        const host = document.getElementById("toast-host");
+        if (!host) return;
+        const el = document.createElement("div");
+        el.className = "bg-ink text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg border border-white/15 transition-opacity duration-300";
+        el.textContent = msg;
+        host.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = "0";
+          setTimeout(function () { el.remove(); }, 300);
+        }, 2600);
+      }
+
+      function getAllWeeksFlat() {
+        const list = [];
+        state.months.forEach(function (m) {
+          (m.weeks || []).forEach(function (w) {
+            list.push({ month: m, week: w });
+          });
+        });
+        return list;
+      }
+
+      function getTargetWeeksFrom(startWeekId, repeatCount) {
+        const flat = getAllWeeksFlat();
+        let startIdx = flat.findIndex(function (item) { return item.week.id === startWeekId; });
+        if (startIdx < 0) startIdx = 0;
+        const count = Number(repeatCount) || 1;
+        const endIdx = count >= 99 ? flat.length : Math.min(flat.length, startIdx + count);
+        return flat.slice(startIdx, endIdx).map(function (item) { return item.week; });
+      }
+
+      function getActiveMonth() {
+        return state.months.find(function (m) { return m.id === state.activeMonthId; }) || state.months[0];
+      }
+
+      function getActiveWeek() {
+        const m = getActiveMonth();
+        const found = (m.weeks || []).find(function (w) { return w.id === state.activeWeekId; });
+        if (found) return found;
+        const flat = getAllWeeksFlat();
+        const any = flat.find(function (item) { return item.week.id === state.activeWeekId; });
+        if (any) {
+          state.activeMonthId = any.month.id;
+          return any.week;
+        }
+        return m.weeks[0];
+      }
+
+      function findWeekById(weekId) {
+        const flat = getAllWeeksFlat();
+        const hit = flat.find(function (item) { return item.week.id === weekId; });
+        return hit ? hit.week : null;
+      }
+
+      function expandDayToken(rawDayStr) {
+        const validDays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+        const lower = String(rawDayStr || "").trim().toLowerCase();
+        if (lower === "all" || lower === "daily" || lower === "everyday") return validDays.slice();
+        if (lower === "workdays" || lower === "mon-thu") return ["mon", "tue", "wed", "thu"];
+        if (lower === "offdays" || lower === "weekend" || lower === "fri-sun") return ["fri", "sat", "sun"];
+
+        const parts = lower.split(/[,/\s]+/).map(function (s) { return s.trim().slice(0, 3); });
+        const result = [];
+        parts.forEach(function (p) {
+          if (validDays.indexOf(p) !== -1 && result.indexOf(p) === -1) {
+            result.push(p);
+          }
+        });
+        return result;
+      }
+
+      // =========================================================================
+      // 5. 1-CLICK 12-WEEK PROGRESSIVE EXERCISE INJECTOR (CLOUD-SAFE)
+      // =========================================================================
+      function injectTwelveWeekExercises() {
+        pushUndoSnapshot();
+        const targetWeeks = getTargetWeeksFrom(getActiveWeek().id, 12);
+
+        let addedCount = 0;
+        let weeksUpdated = 0;
+
+        targetWeeks.forEach(function (w, offset) {
+          const stage = getExerciseStageForOffset(offset);
+          let weekTouched = false;
+
+          ["mon", "wed"].forEach(function (dayId) {
+            stage.moves.forEach(function (moveText, mIdx) {
+              const exists = w.tasks.some(function (t) {
+                return t.day === dayId && t.phase === "p1" && t.text.trim().toLowerCase() === moveText.trim().toLowerCase();
+              });
+              if (!exists) {
+                w.tasks.push({
+                  id: w.id + "-core-" + dayId + "-" + mIdx + "-" + Date.now().toString(36).slice(-4),
+                  day: dayId,
+                  phase: "p1",
+                  accent: "dusty",
+                  text: moveText,
+                  done: false
+                });
+                addedCount += 1;
+                weekTouched = true;
+              }
+            });
+          });
+
+          [
+            { day: "fri", text: "Yes To Fitness (8:30 AM)" },
+            { day: "sat", text: "Yes To Fitness (10:00 AM)" }
+          ].forEach(function (gym) {
+            const exists = w.tasks.some(function (t) {
+              return t.day === gym.day && t.text.toLowerCase().indexOf("yes to fitness") !== -1;
+            });
+            if (!exists) {
+              w.tasks.push({
+                id: w.id + "-ytf-" + gym.day + "-" + Date.now().toString(36).slice(-4),
+                day: gym.day,
+                phase: "p3",
+                accent: "overcast",
+                text: gym.text,
+                done: false
+              });
+              addedCount += 1;
+              weekTouched = true;
+            }
+          });
+
+          if (weekTouched) weeksUpdated += 1;
+        });
+
+        saveState(true);
+        renderAll();
+        if (addedCount > 0) {
+          showToast("Added " + addedCount + " exercises across " + weeksUpdated + " weeks & synced!");
+        } else {
+          showToast("All 12 weeks of exercises are already on your calendar!");
+        }
+      }
+
+      // =========================================================================
+      // 6. CLOUD SYNC (FIREBASE FIRESTORE WITH DYNAMIC MODULE IMPORTS)
+      // =========================================================================
+      function updateCloudSyncUi(label, dotCls, detail) {
+        const dotEl = document.getElementById("cloud-sync-dot");
+        const labelEl = document.getElementById("cloud-sync-label");
+        const detailEl = document.getElementById("cloud-sync-detail");
+        const uidEl = document.getElementById("cloud-sync-uid");
+        if (dotEl) dotEl.className = "w-2 h-2 rounded-full shrink-0 " + dotCls;
+        if (labelEl) labelEl.textContent = label;
+        if (detailEl && detail) {
+          detailEl.textContent = lastCloudError ? (detail + " • " + lastCloudError) : detail;
+        }
+        if (uidEl) {
+          uidEl.textContent = currentUser
+            ? (currentUser.uid + (currentUser.isAnonymous ? " (anonymous)" : ""))
+            : (lastCloudError || "Pending authentication...");
+        }
+      }
+
+      async function writeStateToCloudNow() {
+        try {
+          localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
+        } catch (e) {}
+
+        if (!currentUser || !db || !fbDoc || !fbSetDoc) {
+          updateCloudSyncUi("Local Mode", "bg-overcast", "Not signed in to Firebase yet. Open Cloud Sync to retry.");
+          return;
+        }
+        try {
+          lastCloudError = "";
+          updateCloudSyncUi("Syncing...", "bg-amber-500 animate-pulse", "Saving changes to Firestore (" + syncRoomId + ")...");
+          const docRef = fbDoc(db, "artifacts", appId, "public", "data", "atlas_sync", syncRoomId);
+          const nowTs = Date.now();
+          lastLocalSaveTs = nowTs;
+          const payloadStr = JSON.stringify(state);
+          // Guard Firestore 1MB single-document limit
+          if (payloadStr.length > 900000) {
+            lastCloudError = "Payload near 1MB Firestore limit";
+            updateCloudSyncUi("Size Warning", "bg-amber-500", "State is very large; trim old notes or export JSON.");
+            return;
+          }
+          await fbSetDoc(
+            docRef,
+            {
+              payload: payloadStr,
+              updatedAt: nowTs,
+              serverUpdatedAt: fbServerTimestamp ? fbServerTimestamp() : nowTs,
+              updatedBy: currentUser.uid,
+              roomId: syncRoomId
+            },
+            { merge: true }
+          );
+          updateCloudSyncUi("Cloud Synced", "bg-done-accent", "Connected & live across devices (Room: " + syncRoomId + ")");
+          const statusEl = document.getElementById("notes-status");
+          if (statusEl) {
+            statusEl.textContent = "✓ Cloud synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          }
+        } catch (err) {
+          console.error("Cloud save failed:", err);
+          const code = err && err.code ? err.code : "write-failed";
+          lastCloudError = code + ": " + (err && err.message ? err.message : "Permission error");
+          updateCloudSyncUi("Sync Error", "bg-red-500", "Could not write to Firestore (Room: " + syncRoomId + ")");
+        }
+      }
+
+      function saveState(immediate) {
+        try {
+          localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
+        } catch (e) {}
+        if (!currentUser || !db) return;
+        if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+        if (immediate) {
+          writeStateToCloudNow();
+        } else {
+          cloudSaveTimer = setTimeout(function () {
+            writeStateToCloudNow();
+          }, 280);
+        }
+      }
+
+      function subscribeToSyncRoom() {
+        if (!currentUser || !db || !fbDoc || !fbOnSnapshot) return;
+        if (typeof unsubscribeSnapshot === "function") {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        hasReceivedRemoteSnapshot = false;
+        updateCloudSyncUi("Connecting...", "bg-amber-500 animate-pulse", "Subscribing to room: " + syncRoomId);
+
+        const docRef = fbDoc(db, "artifacts", appId, "public", "data", "atlas_sync", syncRoomId);
+        unsubscribeSnapshot = fbOnSnapshot(
+          docRef,
+          function (snap) {
+            if (snap.exists()) {
+              const data = snap.data();
+              if (data && data.updatedBy === currentUser.uid && data.updatedAt && data.updatedAt <= lastLocalSaveTs) {
+                updateCloudSyncUi("Cloud Synced", "bg-done-accent", "Connected & live across devices (Room: " + syncRoomId + ")");
+                return;
+              }
+              if (data && typeof data.payload === "string") {
+                try {
+                  const parsed = JSON.parse(data.payload);
+                  if (parsed && Array.isArray(parsed.months)) {
+                    state = normalizeLoadedState(parsed);
+                    try {
+                      localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
+                    } catch (e) {}
+                    renderAll();
+                  }
+                } catch (parseErr) {
+                  console.error("Remote payload parse error:", parseErr);
+                }
+              }
+              hasReceivedRemoteSnapshot = true;
+              updateCloudSyncUi("Cloud Synced", "bg-done-accent", "Connected & live across devices (Room: " + syncRoomId + ")");
+            } else if (!hasReceivedRemoteSnapshot) {
+              hasReceivedRemoteSnapshot = true;
+              writeStateToCloudNow();
+            }
+          },
+          function (err) {
+            console.error("Snapshot listener error:", err);
+            const code = err && err.code ? err.code : "listen-failed";
+            lastCloudError = code + ": " + (err && err.message ? err.message : "Check Firestore rules");
+            updateCloudSyncUi("Sync Error", "bg-red-500", "Listener error on room: " + syncRoomId);
+          }
+        );
+      }
+
+      async function initCloudSync() {
+        let resolvedConfig = USER_FIREBASE_CONFIG;
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          try {
+            resolvedConfig = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+          } catch (e) {}
+        }
+
+        if (!resolvedConfig || !resolvedConfig.apiKey || !resolvedConfig.projectId) {
+          lastCloudError = "Missing apiKey or projectId";
+          updateCloudSyncUi("Local Only", "bg-overcast", "Paste your firebaseConfig in USER_FIREBASE_CONFIG");
+          return;
+        }
+
+        try {
+          lastCloudError = "";
+          updateCloudSyncUi("Connecting...", "bg-amber-500 animate-pulse", "Loading Firebase SDK for " + resolvedConfig.projectId + "...");
+          const modules = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          ]);
+          const appMod = modules[0];
+          const authMod = modules[1];
+          const fsMod = modules[2];
+
+          fbDoc = fsMod.doc;
+          fbSetDoc = fsMod.setDoc;
+          fbOnSnapshot = fsMod.onSnapshot;
+          fbServerTimestamp = fsMod.serverTimestamp;
+
+          const app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(resolvedConfig);
+          auth = authMod.getAuth(app);
+          db = fsMod.getFirestore(app);
+
+          authMod.onAuthStateChanged(auth, function (user) {
+            currentUser = user || null;
+            if (currentUser) {
+              subscribeToSyncRoom();
+            }
+          });
+
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await authMod.signInWithCustomToken(auth, __initial_auth_token);
+          } else if (!auth.currentUser) {
+            await authMod.signInAnonymously(auth);
+          }
+
+          currentUser = auth.currentUser;
+          if (!currentUser) {
+            lastCloudError = "auth/no-user";
+            updateCloudSyncUi("Auth Failed", "bg-red-500", "Anonymous sign-in returned no user. Enable Anonymous Auth in Firebase.");
+            return;
+          }
+        } catch (err) {
+          console.error("Cloud sync init failed:", err);
+          const code = err && err.code ? err.code : "init-failed";
+          lastCloudError = code + ": " + (err && err.message ? err.message : "Could not initialize Firebase");
+          updateCloudSyncUi("Sync Error", "bg-red-500", "Firebase initialization failed.");
+        }
+      }
+
+      // =========================================================================
+      // 7. RENDERING: NAVIGATION, SIDEBAR, OVERVIEW, CALENDAR, NOTES
+      // =========================================================================
+      function renderHeaderAndNav() {
+        const m = getActiveMonth();
+        const w = getActiveWeek();
+        const total = w.tasks.length;
+        const done = w.tasks.filter(function (t) { return t.done; }).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        const subEl = document.getElementById("header-active-week-subtitle");
+        const pillEl = document.getElementById("header-progress-pill");
+        if (subEl) subEl.textContent = m.title + " • " + w.label;
+        if (pillEl) pillEl.textContent = done + "/" + total + " (" + pct + "%)";
+
+        const isCalendar = state.activeView === "calendar";
+        const sidebarEl = document.getElementById("workspace-sidebar");
+        const mainEl = document.getElementById("workspace-main");
+        if (sidebarEl) sidebarEl.classList.toggle("hidden", isCalendar);
+        if (mainEl) {
+          mainEl.classList.toggle("lg:col-span-9", !isCalendar);
+          mainEl.classList.toggle("lg:col-span-12", isCalendar);
+        }
+
+        document.getElementById("view-overview").classList.toggle("hidden", state.activeView !== "overview");
+        document.getElementById("view-calendar").classList.toggle("hidden", !isCalendar);
+        document.getElementById("view-notes").classList.toggle("hidden", state.activeView !== "notes");
+
+        document.querySelectorAll(".nav-tab-btn").forEach(function (btn) {
+          const active = btn.getAttribute("data-nav-view") === state.activeView;
+          btn.className = active
+            ? "nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-lavender text-white shadow-2xs"
+            : "nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-ink-muted hover:text-ink";
+        });
+
+        document.querySelectorAll(".mobile-nav-btn").forEach(function (btn) {
+          const active = btn.getAttribute("data-nav-view") === state.activeView;
+          btn.className = active
+            ? "mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer bg-lavender-light text-lavender-dark"
+            : "mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer text-ink-muted";
+        });
+      }
+
+      function renderSidebar() {
+        const monthGrid = document.getElementById("month-selector-grid");
+        const weekList = document.getElementById("week-selector-list");
+        const monthTitle = document.getElementById("sidebar-month-title");
+        const overallEl = document.getElementById("sidebar-overall-pct");
+
+        let allTotal = 0;
+        let allDone = 0;
+        state.months.forEach(function (m) {
+          m.weeks.forEach(function (w) {
+            allTotal += w.tasks.length;
+            allDone += w.tasks.filter(function (t) { return t.done; }).length;
+          });
+        });
+        if (overallEl) {
+          overallEl.textContent = (allTotal > 0 ? Math.round((allDone / allTotal) * 100) : 0) + "%";
+        }
+
+        if (monthGrid) {
+          monthGrid.innerHTML = state.months.map(function (m) {
+            const active = m.id === state.activeMonthId;
+            return (
+              '<button type="button" data-select-month="' + escapeHtml(m.id) + '" class="px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer text-center ' +
+                (active ? 'bg-lavender text-white border-lavender shadow-2xs' : 'bg-paper-cream hover:bg-paper-tint text-ink border-paper') + '">' +
+                escapeHtml(m.short) +
+              '</button>'
+            );
+          }).join("");
+        }
+
+        const activeMonth = getActiveMonth();
+        if (monthTitle) monthTitle.textContent = activeMonth.title;
+
+        if (weekList) {
+          weekList.innerHTML = activeMonth.weeks.map(function (w) {
+            const active = w.id === state.activeWeekId;
+            const tCount = w.tasks.length;
+            const dCount = w.tasks.filter(function (t) { return t.done; }).length;
+            const pct = tCount > 0 ? Math.round((dCount / tCount) * 100) : 0;
+
+            return (
+              '<button type="button" data-select-week="' + escapeHtml(w.id) + '" class="w-full text-left p-2.5 rounded-xl border transition cursor-pointer ' +
+                (active ? 'bg-lavender-light/85 border-lavender ring-1 ring-lavender/30' : 'bg-paper-cream/70 hover:bg-paper-tint border-paper') + '">' +
+                '<div class="flex items-center justify-between text-xs font-bold mb-1">' +
+                  '<span class="text-ink truncate">' + escapeHtml(w.label) + '</span>' +
+                  '<span class="text-done-accent shrink-0 ml-1">' + pct + '%</span>' +
+                '</div>' +
+                '<div class="w-full h-1.5 bg-white rounded-full overflow-hidden border border-paper/70">' +
+                  '<div class="progress-smooth h-full bg-done-accent rounded-full" style="width:' + pct + '%;"></div>' +
+                '</div>' +
+              '</button>'
+            );
+          }).join("");
+        }
+      }
+
+      function renderOverview() {
+        const m = getActiveMonth();
+        const headingEl = document.getElementById("overview-month-heading");
+        const statsEl = document.getElementById("overview-month-stats");
+        const barEl = document.getElementById("overview-month-bar");
+        const secTitle = document.getElementById("weekly-goals-section-title");
+        const gridEl = document.getElementById("weekly-goals-grid");
+
+        let mTotal = 0;
+        let mDone = 0;
+        m.weeks.forEach(function (w) {
+          mTotal += w.tasks.length;
+          mDone += w.tasks.filter(function (t) { return t.done; }).length;
+        });
+        const mPct = mTotal > 0 ? Math.round((mDone / mTotal) * 100) : 0;
+
+        if (headingEl) headingEl.textContent = m.title + " • " + m.theme;
+        if (statsEl) statsEl.textContent = mDone + " / " + mTotal + " tasks done (" + mPct + "%)";
+        if (barEl) barEl.style.width = mPct + "%";
+        if (secTitle) secTitle.textContent = "Weekly Goals for Every Week • " + m.short;
+
+        if (!gridEl) return;
+
+        const tagStyles = {
+          FITNESS: "bg-dusty-light text-dusty-dark border-dusty/40",
+          FOOD: "bg-done-bg text-done-text border-done-border",
+          AWS: "bg-lavender-light text-lavender-dark border-lavender/40",
+          JAVA: "bg-lavender-light text-lavender-dark border-lavender/40",
+          FIQH: "bg-dusty-light text-dusty-dark border-dusty/40",
+          HABIT: "bg-overcast-light text-overcast-dark border-overcast/40"
+        };
+
+        gridEl.innerHTML = m.weeks.map(function (w) {
+          const wTotal = w.tasks.length;
+          const wDone = w.tasks.filter(function (t) { return t.done; }).length;
+          const wPct = wTotal > 0 ? Math.round((wDone / wTotal) * 100) : 0;
+
+          const awsTask = w.tasks.find(function (t) { return t.day === "sat" && t.phase === "p3" && t.accent === "lavender"; });
+          const javaTask = w.tasks.find(function (t) { return t.day === "sun" && t.phase === "p3" && t.accent === "lavender"; });
+          const fiqhTask = w.tasks.find(function (t) { return t.day === "sun" && t.phase === "p4" && t.accent === "dusty"; });
+
+          const coreRows = [
+            awsTask ? { tag: "AWS", task: awsTask } : null,
+            javaTask ? { tag: "JAVA", task: javaTask } : null,
+            fiqhTask ? { tag: "FIQH", task: fiqhTask } : null
+          ].filter(Boolean);
+
+          const coreHtml = coreRows.map(function (item) {
+            const t = item.task;
+            const cls = tagStyles[item.tag] || tagStyles.HABIT;
+            return (
+              '<div class="flex items-center justify-between gap-2 p-2 rounded-xl border ' + (t.done ? 'bg-done-bg/60 border-done-border' : 'bg-paper-cream/70 border-paper') + '">' +
+                '<label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">' +
+                  '<input type="checkbox" data-toggle-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="w-4 h-4 rounded accent-[#2D7A50] shrink-0 cursor-pointer" ' + (t.done ? 'checked' : '') + ' />' +
+                  '<span class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold shrink-0 ' + cls + '">' + item.tag + '</span>' +
+                  '<span class="text-xs font-semibold truncate ' + (t.done ? 'line-through text-done-text' : 'text-ink') + '">' + escapeHtml(t.text) + '</span>' +
+                '</label>' +
+                '<button type="button" data-edit-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="px-1.5 py-0.5 rounded-lg text-ink-muted hover:text-ink hover:bg-white text-xs cursor-pointer shrink-0" title="Edit task">✎</button>' +
+              '</div>'
+            );
+          }).join("");
+
+          const customGoalsHtml = (w.customGoals || []).map(function (g) {
+            const cls = tagStyles[g.tag] || tagStyles.HABIT;
+            return (
+              '<div class="flex items-center justify-between gap-2 p-2 rounded-xl border ' + (g.done ? 'bg-done-bg/60 border-done-border' : 'bg-white border-paper') + '">' +
+                '<label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">' +
+                  '<input type="checkbox" data-toggle-goal="' + escapeHtml(g.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="w-4 h-4 rounded accent-[#2D7A50] shrink-0 cursor-pointer" ' + (g.done ? 'checked' : '') + ' />' +
+                  '<span class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold shrink-0 ' + cls + '">' + escapeHtml(g.tag) + '</span>' +
+                  '<span class="text-xs font-semibold truncate ' + (g.done ? 'line-through text-done-text' : 'text-ink') + '">' + escapeHtml(g.text) + '</span>' +
+                '</label>' +
+                '<button type="button" data-edit-goal="' + escapeHtml(g.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="px-1.5 py-0.5 rounded-lg text-ink-muted hover:text-ink hover:bg-paper-cream text-xs cursor-pointer shrink-0" title="Edit goal">✎</button>' +
+              '</div>'
+            );
+          }).join("");
+
+          return (
+            '<div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs flex flex-col justify-between gap-3">' +
+              '<div class="space-y-2.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<button type="button" data-jump-week-cal="' + escapeHtml(w.id) + '" class="text-sm font-extrabold text-ink hover:text-lavender-dark transition cursor-pointer text-left">' +
+                    escapeHtml(w.label) + ' →' +
+                  '</button>' +
+                  '<div class="flex items-center gap-1.5">' +
+                    '<span class="text-xs font-bold text-done-accent">' + wPct + '%</span>' +
+                    '<button type="button" data-add-goal-week="' + escapeHtml(w.id) + '" class="px-2.5 py-1 rounded-lg bg-dusty-light hover:bg-dusty text-dusty-dark hover:text-white border border-dusty/40 text-[11px] font-bold transition cursor-pointer">' +
+                      '+ Goal' +
+                    '</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="w-full h-1.5 bg-paper-cream rounded-full overflow-hidden border border-paper">' +
+                  '<div class="progress-smooth h-full bg-done-accent rounded-full" style="width:' + wPct + '%;"></div>' +
+                '</div>' +
+
+                '<div class="space-y-1.5 pt-1">' +
+                  coreHtml +
+                  customGoalsHtml +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function getCardAccentClass(task) {
+        if (task.done) return "bg-done-bg border-done-border text-done-text font-semibold";
+        if (task.accent === "dusty") return "bg-dusty-light/75 border-dusty/45 text-ink";
+        if (task.accent === "lavender") return "bg-lavender-light/75 border-lavender/45 text-ink";
+        return "bg-overcast-light/85 border-overcast/45 text-ink";
+      }
+
+      function renderCalendar() {
+        const w = getActiveWeek();
+        const activeMonth = getActiveMonth();
+        const total = w.tasks.length;
+        const done = w.tasks.filter(function (t) { return t.done; }).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        // Sync compact inline Month & Week dropdowns
+        const monthSelect = document.getElementById("cal-month-select");
+        const weekSelect = document.getElementById("cal-week-select");
+        if (monthSelect) {
+          monthSelect.innerHTML = state.months.map(function (m) {
+            return '<option value="' + escapeHtml(m.id) + '"' + (m.id === activeMonth.id ? ' selected' : '') + '>' + escapeHtml(m.title) + '</option>';
+          }).join("");
+        }
+        if (weekSelect) {
+          weekSelect.innerHTML = (activeMonth.weeks || []).map(function (wk) {
+            return '<option value="' + escapeHtml(wk.id) + '"' + (wk.id === w.id ? ' selected' : '') + '>' + escapeHtml(wk.label) + '</option>';
+          }).join("");
+        }
+
+        const titleEl = document.getElementById("calendar-week-title");
+        const progText = document.getElementById("calendar-week-progress-text");
+        const pctEl = document.getElementById("calendar-week-pct");
+        const barEl = document.getElementById("calendar-week-bar");
+
+        if (titleEl) titleEl.textContent = w.label;
+        if (progText) progText.textContent = done + " of " + total + " tasks completed";
+        if (pctEl) pctEl.textContent = pct + "%";
+        if (barEl) barEl.style.width = pct + "%";
+
+        document.querySelectorAll(".cal-filter-btn").forEach(function (btn) {
+          const active = btn.getAttribute("data-cal-filter") === state.calendarFilter;
+          btn.className = active
+            ? "cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lavender text-white shadow-2xs"
+            : "cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-ink-muted hover:text-ink";
+        });
+
+        renderDesktopCalendar(w);
+        renderMobileCalendar(w);
+      }
+
+      function renderDesktopCalendar(w) {
+        const thead = document.getElementById("desktop-calendar-thead");
+        const tbody = document.getElementById("desktop-calendar-tbody");
+        if (!thead || !tbody) return;
+
+        thead.innerHTML = DAYS.map(function (d) {
+          const dTasks = w.tasks.filter(function (t) { return t.day === d.id; });
+          const dDone = dTasks.filter(function (t) { return t.done; }).length;
+          const dPct = dTasks.length > 0 ? Math.round((dDone / dTasks.length) * 100) : 0;
+
+          return (
+            '<th scope="col" class="p-2 text-center border-r last:border-r-0 border-paper align-top">' +
+              '<div class="px-2 py-1 rounded-lg text-white text-xs font-extrabold tracking-wide ' + d.pill + '">' + d.label + '</div>' +
+              '<div class="text-[10px] font-semibold text-ink-muted mt-1">' + d.role + ' • ' + dDone + '/' + dTasks.length + '</div>' +
+              '<div class="w-full h-1 bg-white rounded-full overflow-hidden border border-paper/70 mt-1">' +
+                '<div class="progress-smooth h-full bg-done-accent rounded-full" style="width:' + dPct + '%;"></div>' +
+              '</div>' +
+            '</th>'
+          );
+        }).join("");
+
+        tbody.innerHTML = PHASES.map(function (ph) {
+          const banner =
+            '<tr class="bg-paper-cream/90 border-y border-paper">' +
+              '<td colspan="7" class="px-3 py-1.5">' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-dusty-dark">' + escapeHtml(ph.title) + '</span>' +
+                '<span class="text-[11px] text-ink-muted ml-2">' + escapeHtml(ph.sub) + '</span>' +
+              '</td>' +
+            '</tr>';
+
+          const cells = DAYS.map(function (d) {
+            let items = w.tasks.filter(function (t) { return t.day === d.id && t.phase === ph.id; });
+            if (state.calendarFilter === "open") {
+              items = items.filter(function (t) { return !t.done; });
+            }
+
+            const cardsHtml = items.map(function (t) {
+              return (
+                '<div draggable="true" data-drag-task-id="' + escapeHtml(t.id) + '" class="task-card-draggable group flex items-start gap-1.5 p-2 rounded-lg border text-[11px] leading-snug shadow-2xs transition ' + getCardAccentClass(t) + '">' +
+                  '<span class="drag-handle cursor-grab text-overcast hover:text-ink select-none pt-0.5 text-[10px]" title="Drag to move">⋮⋮</span>' +
+                  '<input type="checkbox" data-toggle-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="mt-0.5 w-3.5 h-3.5 rounded accent-[#2D7A50] shrink-0 cursor-pointer" ' + (t.done ? 'checked' : '') + ' />' +
+                  '<span class="flex-1 min-w-0 break-words ' + (t.done ? 'line-through' : '') + '">' + escapeHtml(t.text) + '</span>' +
+                  '<button type="button" data-edit-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="opacity-0 group-hover:opacity-100 px-1 text-ink-muted hover:text-ink text-[11px] cursor-pointer shrink-0 transition" title="Edit">✎</button>' +
+                '</div>'
+              );
+            }).join("");
+
+            return (
+              '<td data-drop-day="' + d.id + '" data-drop-phase="' + ph.id + '" class="drop-zone p-1.5 align-top border-r last:border-r-0 border-paper bg-paper-cream/30 space-y-1.5 min-h-[54px] transition">' +
+                (cardsHtml || '<div class="text-[10px] text-overcast/70 text-center py-2 select-none">—</div>') +
+              '</td>'
+            );
+          }).join("");
+
+          return banner + '<tr>' + cells + '</tr>';
+        }).join("");
+      }
+
+      function renderMobileCalendar(w) {
+        const pillsHost = document.getElementById("mobile-day-pills");
+        const contentHost = document.getElementById("mobile-day-content");
+        if (!pillsHost || !contentHost) return;
+
+        pillsHost.innerHTML = DAYS.map(function (d) {
+          const active = d.id === state.mobileDayId;
+          const dTasks = w.tasks.filter(function (t) { return t.day === d.id; });
+          const dDone = dTasks.filter(function (t) { return t.done; }).length;
+          return (
+            '<button type="button" data-mobile-day="' + d.id + '" class="mobile-day-pill flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-extrabold transition cursor-pointer ' +
+              (active ? d.pill + ' text-white shadow-2xs' : 'bg-paper-cream text-ink-muted') + '">' +
+              '<span>' + d.short + '</span>' +
+              '<span class="text-[9px] opacity-85 mt-0.5">' + dDone + '/' + dTasks.length + '</span>' +
+            '</button>'
+          );
+        }).join("");
+
+        contentHost.innerHTML = PHASES.map(function (ph) {
+          let items = w.tasks.filter(function (t) { return t.day === state.mobileDayId && t.phase === ph.id; });
+          if (state.calendarFilter === "open") {
+            items = items.filter(function (t) { return !t.done; });
+          }
+          if (items.length === 0) return "";
+
+          const cardsHtml = items.map(function (t) {
+            return (
+              '<div data-touch-task-id="' + escapeHtml(t.id) + '" class="flex items-center gap-2.5 p-3 rounded-xl border text-sm shadow-2xs ' + getCardAccentClass(t) + '">' +
+                '<span class="mobile-drag-handle px-1 py-1 text-overcast text-sm select-none touch-none cursor-grab" title="Hold & slide to day pill">⋮⋮</span>' +
+                '<input type="checkbox" data-toggle-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="w-5 h-5 rounded accent-[#2D7A50] shrink-0 cursor-pointer" ' + (t.done ? 'checked' : '') + ' />' +
+                '<span class="flex-1 min-w-0 break-words ' + (t.done ? 'line-through' : '') + '">' + escapeHtml(t.text) + '</span>' +
+                '<button type="button" data-edit-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="px-2 py-1 rounded-lg bg-white/70 text-ink-muted text-xs font-bold cursor-pointer shrink-0">✎</button>' +
+              '</div>'
+            );
+          }).join("");
+
+          return (
+            '<div class="bg-white border border-paper rounded-2xl p-3.5 shadow-2xs space-y-2">' +
+              '<div class="flex items-center justify-between border-b border-paper/70 pb-1.5">' +
+                '<span class="text-xs font-extrabold uppercase tracking-wider text-dusty-dark">' + escapeHtml(ph.title) + '</span>' +
+                '<span class="text-[10px] font-semibold text-ink-muted">' + items.length + ' items</span>' +
+              '</div>' +
+              '<div class="space-y-2">' + cardsHtml + '</div>' +
+            '</div>'
+          );
+        }).join("") || (
+          '<div class="bg-white border border-paper rounded-2xl p-6 text-center text-xs text-ink-muted">' +
+            'No tasks scheduled for this day.' +
+          '</div>'
+        );
+      }
+
+      function renderNotes() {
+        const w = getActiveWeek();
+        const heading = document.getElementById("notes-week-heading");
+        const winsEl = document.getElementById("note-wins");
+        const fitEl = document.getElementById("note-fitness");
+        const blkEl = document.getElementById("note-blockers");
+
+        if (heading) heading.textContent = "Journal & Fitness Log • " + w.label;
+        if (winsEl && winsEl.value !== (w.notes.wins || "")) winsEl.value = w.notes.wins || "";
+        if (fitEl && fitEl.value !== (w.notes.fitness || "")) fitEl.value = w.notes.fitness || "";
+        if (blkEl && blkEl.value !== (w.notes.blockers || "")) blkEl.value = w.notes.blockers || "";
+      }
+
+      function renderAll() {
+        renderHeaderAndNav();
+        renderSidebar();
+        renderOverview();
+        renderCalendar();
+        renderNotes();
+        updateUndoButton();
+      }
+
+      // =========================================================================
+      // 8. DESKTOP & MOBILE DRAG-AND-DROP HANDLERS
+      // =========================================================================
+      let draggedTaskId = null;
+
+      document.body.addEventListener("dragstart", function (ev) {
+        const card = ev.target.closest("[data-drag-task-id]");
+        if (!card) return;
+        draggedTaskId = card.getAttribute("data-drag-task-id");
+        card.classList.add("task-card-dragging");
+        if (ev.dataTransfer) {
+          ev.dataTransfer.effectAllowed = "move";
+          ev.dataTransfer.setData("text/plain", draggedTaskId);
+        }
+      });
+
+      document.body.addEventListener("dragend", function (ev) {
+        const card = ev.target.closest("[data-drag-task-id]");
+        if (card) card.classList.remove("task-card-dragging");
+        document.querySelectorAll(".drop-zone-active").forEach(function (el) {
+          el.classList.remove("drop-zone-active");
+        });
+        draggedTaskId = null;
+      });
+
+      document.body.addEventListener("dragover", function (ev) {
+        const zone = ev.target.closest(".drop-zone");
+        if (!zone || !draggedTaskId) return;
+        ev.preventDefault();
+        if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+        zone.classList.add("drop-zone-active");
+      });
+
+      document.body.addEventListener("dragleave", function (ev) {
+        const zone = ev.target.closest(".drop-zone");
+        if (zone) zone.classList.remove("drop-zone-active");
+      });
+
+      document.body.addEventListener("drop", function (ev) {
+        const zone = ev.target.closest(".drop-zone");
+        if (!zone || !draggedTaskId) return;
+        ev.preventDefault();
+        zone.classList.remove("drop-zone-active");
+
+        const targetDay = zone.getAttribute("data-drop-day");
+        const targetPhase = zone.getAttribute("data-drop-phase");
+        const w = getActiveWeek();
+        const task = w.tasks.find(function (t) { return t.id === draggedTaskId; });
+        if (task && (task.day !== targetDay || task.phase !== targetPhase)) {
+          pushUndoSnapshot();
+          task.day = targetDay;
+          task.phase = targetPhase;
+          saveState(false);
+          renderAll();
+          showToast("Moved task to " + targetDay.toUpperCase());
+        }
+      });
+
+      // Touch drag on mobile
+      let touchDragTaskId = null;
+      let highlightedMobilePill = null;
+
+      document.body.addEventListener("touchstart", function (ev) {
+        const handle = ev.target.closest(".mobile-drag-handle");
+        if (!handle) return;
+        const card = handle.closest("[data-touch-task-id]");
+        if (!card) return;
+        touchDragTaskId = card.getAttribute("data-touch-task-id");
+        card.classList.add("task-card-dragging");
+      }, { passive: true });
+
+      document.body.addEventListener("touchmove", function (ev) {
+        if (!touchDragTaskId || !ev.touches || !ev.touches[0]) return;
+        ev.preventDefault();
+        const t = ev.touches[0];
+        const elUnder = document.elementFromPoint(t.clientX, t.clientY);
+        const pill = elUnder ? elUnder.closest(".mobile-day-pill") : null;
+        if (highlightedMobilePill && highlightedMobilePill !== pill) {
+          highlightedMobilePill.classList.remove("mobile-day-pill-drop");
+        }
+        highlightedMobilePill = pill;
+        if (pill) pill.classList.add("mobile-day-pill-drop");
+      }, { passive: false });
+
+      document.body.addEventListener("touchend", function () {
+        if (!touchDragTaskId) return;
+        document.querySelectorAll(".task-card-dragging").forEach(function (el) {
+          el.classList.remove("task-card-dragging");
+        });
+        if (highlightedMobilePill) {
+          const targetDay = highlightedMobilePill.getAttribute("data-mobile-day");
+          highlightedMobilePill.classList.remove("mobile-day-pill-drop");
+          highlightedMobilePill = null;
+          const w = getActiveWeek();
+          const task = w.tasks.find(function (t) { return t.id === touchDragTaskId; });
+          if (task && targetDay && task.day !== targetDay) {
+            pushUndoSnapshot();
+            task.day = targetDay;
+            state.mobileDayId = targetDay;
+            saveState(false);
+            renderAll();
+            showToast("Moved task to " + targetDay.toUpperCase());
+          }
+        }
+        touchDragTaskId = null;
+      });
+
+      // =========================================================================
+      // 9. MODALS, MULTI-DAY PICKER & BULK IMPORT HANDLERS
+      // =========================================================================
+      let selectedTaskDays = ["mon"];
+
+      function renderTaskMultiDayPills() {
+        const host = document.getElementById("task-multi-day-pills");
+        if (!host) return;
+        host.innerHTML = DAYS.map(function (d) {
+          const isOn = selectedTaskDays.indexOf(d.id) !== -1;
+          return (
+            '<button type="button" data-toggle-modal-day="' + d.id + '" class="py-1.5 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ' +
+              (isOn ? 'bg-lavender text-white border-lavender shadow-2xs' : 'bg-paper-cream text-ink-muted border-paper hover:bg-paper-tint') + '">' +
+              d.short +
+            '</button>'
+          );
+        }).join("");
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove("hidden");
+          el.classList.add("flex");
+        }
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("hidden");
+          el.classList.remove("flex");
+        }
+      }
+
+      function openTaskModal(weekId, taskId) {
+        const w = findWeekById(weekId) || getActiveWeek();
+        const existing = taskId ? w.tasks.find(function (t) { return t.id === taskId; }) : null;
+
+        document.getElementById("task-modal-title").textContent = existing ? "Edit Task" : "Add Task (Single or Multi-Week)";
+        document.getElementById("task-edit-id").value = existing ? existing.id : "";
+        document.getElementById("task-edit-week-id").value = w.id;
+        document.getElementById("task-day").value = existing ? existing.day : state.mobileDayId;
+        document.getElementById("task-phase").value = existing ? existing.phase : "p1";
+        document.getElementById("task-accent").value = existing ? existing.accent : "dusty";
+        document.getElementById("task-text").value = existing ? existing.text : "";
+        document.getElementById("task-repeat").value = "1";
+
+        // Toggle single-day edit vs multi-day + repeat add
+        document.getElementById("wrap-task-single-day").classList.toggle("hidden", !existing);
+        document.getElementById("wrap-task-multi-days").classList.toggle("hidden", Boolean(existing));
+        document.getElementById("wrap-task-repeat").classList.toggle("hidden", Boolean(existing));
+        document.getElementById("btn-delete-task").classList.toggle("hidden", !existing);
+
+        if (!existing) {
+          selectedTaskDays = [state.mobileDayId || "mon"];
+          renderTaskMultiDayPills();
+        }
+        openModal("task-modal");
+      }
+
+      function openGoalModal(weekId, goalId) {
+        const w = findWeekById(weekId) || getActiveWeek();
+        const existing = goalId ? (w.customGoals || []).find(function (g) { return g.id === goalId; }) : null;
+
+        document.getElementById("goal-modal-title").textContent = existing ? "Edit Weekly Goal" : "Add Weekly Goal";
+        document.getElementById("goal-week-id").value = w.id;
+        document.getElementById("goal-edit-id").value = existing ? existing.id : "";
+        document.getElementById("goal-tag").value = existing ? existing.tag : "FITNESS";
+        document.getElementById("goal-text").value = existing ? existing.text : "";
+        document.getElementById("goal-repeat").value = "1";
+
+        document.getElementById("wrap-goal-repeat").classList.toggle("hidden", Boolean(existing));
+        document.getElementById("btn-delete-goal").classList.toggle("hidden", !existing);
+        openModal("goal-modal");
+      }
+
+      // Delegated checkbox changes
+      document.body.addEventListener("change", function (ev) {
+        const target = ev.target;
+        if (!target) return;
+
+        const toggleTaskId = target.getAttribute("data-toggle-task");
+        if (toggleTaskId) {
+          const wId = target.getAttribute("data-week-id");
+          const w = findWeekById(wId) || getActiveWeek();
+          const task = w.tasks.find(function (t) { return t.id === toggleTaskId; });
+          if (task) {
+            pushUndoSnapshot();
+            task.done = Boolean(target.checked);
+            saveState(false);
+            renderAll();
+          }
+          return;
+        }
+
+        const toggleGoalId = target.getAttribute("data-toggle-goal");
+        if (toggleGoalId) {
+          const wId = target.getAttribute("data-week-id");
+          const w = findWeekById(wId) || getActiveWeek();
+          const goal = (w.customGoals || []).find(function (g) { return g.id === toggleGoalId; });
+          if (goal) {
+            pushUndoSnapshot();
+            goal.done = Boolean(target.checked);
+            saveState(false);
+            renderAll();
+          }
+        }
+      });
+
+      // Delegated clicks
+      document.body.addEventListener("click", function (ev) {
+        const modalDayBtn = ev.target.closest("[data-toggle-modal-day]");
+        if (modalDayBtn) {
+          const dId = modalDayBtn.getAttribute("data-toggle-modal-day");
+          const idx = selectedTaskDays.indexOf(dId);
+          if (idx === -1) {
+            selectedTaskDays.push(dId);
+          } else if (selectedTaskDays.length > 1) {
+            selectedTaskDays.splice(idx, 1);
+          }
+          renderTaskMultiDayPills();
+          return;
+        }
+
+        const presetBtn = ev.target.closest("[data-day-preset]");
+        if (presetBtn) {
+          selectedTaskDays = expandDayToken(presetBtn.getAttribute("data-day-preset"));
+          renderTaskMultiDayPills();
+          return;
+        }
+
+        const navBtn = ev.target.closest("[data-nav-view]");
+        if (navBtn) {
+          state.activeView = navBtn.getAttribute("data-nav-view");
+          saveState(false);
+          renderAll();
+          return;
+        }
+
+        const monthBtn = ev.target.closest("[data-select-month]");
+        if (monthBtn) {
+          const mId = monthBtn.getAttribute("data-select-month");
+          const m = state.months.find(function (item) { return item.id === mId; });
+          if (m) {
+            state.activeMonthId = m.id;
+            if (m.weeks && m.weeks[0]) state.activeWeekId = m.weeks[0].id;
+            saveState(false);
+            renderAll();
+          }
+          return;
+        }
+
+        const weekBtn = ev.target.closest("[data-select-week]");
+        if (weekBtn) {
+          state.activeWeekId = weekBtn.getAttribute("data-select-week");
+          saveState(false);
+          renderAll();
+          return;
+        }
+
+        const jumpCalBtn = ev.target.closest("[data-jump-week-cal]");
+        if (jumpCalBtn) {
+          state.activeWeekId = jumpCalBtn.getAttribute("data-jump-week-cal");
+          state.activeView = "calendar";
+          saveState(false);
+          renderAll();
+          return;
+        }
+
+        const mobDayBtn = ev.target.closest("[data-mobile-day]");
+        if (mobDayBtn) {
+          state.mobileDayId = mobDayBtn.getAttribute("data-mobile-day");
+          saveState(false);
+          renderCalendar();
+          return;
+        }
+
+        const filterBtn = ev.target.closest("[data-cal-filter]");
+        if (filterBtn) {
+          state.calendarFilter = filterBtn.getAttribute("data-cal-filter");
+          saveState(false);
+          renderCalendar();
+          return;
+        }
+
+        const editTaskBtn = ev.target.closest("[data-edit-task]");
+        if (editTaskBtn) {
+          openTaskModal(editTaskBtn.getAttribute("data-week-id"), editTaskBtn.getAttribute("data-edit-task"));
+          return;
+        }
+
+        const addGoalBtn = ev.target.closest("[data-add-goal-week]");
+        if (addGoalBtn) {
+          openGoalModal(addGoalBtn.getAttribute("data-add-goal-week"), null);
+          return;
+        }
+
+        const editGoalBtn = ev.target.closest("[data-edit-goal]");
+        if (editGoalBtn) {
+          openGoalModal(editGoalBtn.getAttribute("data-week-id"), editGoalBtn.getAttribute("data-edit-goal"));
+        }
+      });
+
+      function bindClick(id, fn) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", fn);
+      }
+
+      bindClick("btn-undo", performUndo);
+      bindClick("btn-open-add-task-top", function () { openTaskModal(state.activeWeekId, null); });
+      bindClick("btn-cal-add-task", function () { openTaskModal(state.activeWeekId, null); });
+      bindClick("btn-mobile-add-task", function () { openTaskModal(state.activeWeekId, null); });
+      bindClick("btn-close-task-modal", function () { closeModal("task-modal"); });
+      bindClick("btn-cancel-task-modal", function () { closeModal("task-modal"); });
+
+      bindClick("btn-close-goal-modal", function () { closeModal("goal-modal"); });
+      bindClick("btn-cancel-goal-modal", function () { closeModal("goal-modal"); });
+
+      bindClick("btn-inject-12w-exercises", injectTwelveWeekExercises);
+      bindClick("btn-cal-inject-12w", injectTwelveWeekExercises);
+      bindClick("btn-modal-inject-12w", function () {
+        injectTwelveWeekExercises();
+        closeModal("import-pack-modal");
+      });
+
+      bindClick("btn-sidebar-import-pack", function () { openModal("import-pack-modal"); });
+      bindClick("btn-cal-bulk-pack", function () { openModal("import-pack-modal"); });
+      bindClick("btn-open-import-pack", function () { openModal("import-pack-modal"); });
+
+      const calMonthSelect = document.getElementById("cal-month-select");
+      if (calMonthSelect) {
+        calMonthSelect.addEventListener("change", function () {
+          const m = state.months.find(function (item) { return item.id === calMonthSelect.value; });
+          if (m) {
+            state.activeMonthId = m.id;
+            if (m.weeks && m.weeks[0]) state.activeWeekId = m.weeks[0].id;
+            saveState(false);
+            renderAll();
+          }
+        });
+      }
+
+      const calWeekSelect = document.getElementById("cal-week-select");
+      if (calWeekSelect) {
+        calWeekSelect.addEventListener("change", function () {
+          state.activeWeekId = calWeekSelect.value;
+          saveState(false);
+          renderAll();
+        });
+      }
+
+      // Keyboard Shortcut: Ctrl+Z / Cmd+Z Undo
+      document.addEventListener("keydown", function (ev) {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
+          const tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : "";
+          if (tag === "input" || tag === "textarea") return;
+          ev.preventDefault();
+          performUndo();
+        }
+      });
+
+      // =========================================================================
+      // 10. BOOT APPLICATION
+      // =========================================================================
+      function bootApplication() {
+        loadLocalFallback();
+        renderAll();
+        initCloudSync();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootApplication);
+      } else {
+        bootApplication();
+      }
+    })();
+  </script>
+</body>
+</html>
