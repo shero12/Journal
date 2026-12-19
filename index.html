@@ -1,0 +1,2932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>6-Month Goal Atlas • Study, Fitness &amp; Habit Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            ink: {
+              DEFAULT: '#23272F',
+              muted: '#5A6270'
+            },
+            dusty: {
+              DEFAULT: '#96858F',
+              dark: '#7A6873',
+              light: '#F3EFF1'
+            },
+            lavender: {
+              DEFAULT: '#6D7993',
+              dark: '#525D75',
+              light: '#EEF1F6'
+            },
+            overcast: {
+              DEFAULT: '#9099A2',
+              dark: '#6E7780',
+              light: '#F1F3F5'
+            },
+            paper: {
+              DEFAULT: '#D5D5D5',
+              cream: '#F7F6F4',
+              parchment: '#EFECE6',
+              tint: '#EAE7E1'
+            },
+            done: {
+              bg: '#E3F1E7',
+              border: '#6FA380',
+              text: '#1F4E33',
+              accent: '#2D7A50'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F7F6F4;
+      color: #23272F;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .progress-smooth {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cal-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .cal-scroll::-webkit-scrollbar-track {
+      background: #ECEAE6;
+      border-radius: 999px;
+    }
+    .cal-scroll::-webkit-scrollbar-thumb {
+      background: #96858F;
+      border-radius: 999px;
+    }
+
+    /* Drag-and-drop visual feedback */
+    .task-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    .drop-cell.drop-active {
+      background-color: #EEF1F6 !important;
+      outline: 2px dashed #6D7993;
+      outline-offset: -3px;
+    }
+    .day-pill.drop-active {
+      outline: 2px dashed #2D7A50;
+      transform: scale(1.04);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <!-- Toast Notification Host -->
+  <div id="toast-host" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-paper shadow-2xs">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand + Active Progress -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-dusty text-white flex items-center justify-center font-extrabold text-sm shadow-2xs shrink-0">
+          6M
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">6-Month Goal Atlas</h1>
+            <span id="header-progress-pill" class="px-2.5 py-0.5 rounded-full bg-done-bg border border-done-border text-done-text text-[11px] font-bold">
+              0/0 (0%)
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-xs text-ink-muted truncate mt-0.5">
+            December 2026 • W3 • Dec 20–26
+          </p>
+        </div>
+      </div>
+
+      <!-- Center View Switcher -->
+      <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper self-start lg:self-auto" role="tablist">
+        <button type="button" data-view="overview" class="view-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+          Overview
+        </button>
+        <button type="button" data-view="calendar" class="view-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+          Weekly Calendar
+        </button>
+        <button type="button" data-view="notes" class="view-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+          Notes &amp; Journal
+        </button>
+      </div>
+
+      <!-- Right Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-open-cloud-sync" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink flex items-center gap-1.5 transition cursor-pointer">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-overcast"></span>
+          <span id="cloud-status-label">Local Mode</span>
+        </button>
+        <button type="button" id="btn-undo" disabled class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint disabled:opacity-45 disabled:pointer-events-none border border-paper text-xs font-bold text-ink transition cursor-pointer" title="Undo (Ctrl+Z)">
+          ↶ Undo
+        </button>
+        <button type="button" id="btn-header-add-task" class="px-3.5 py-1.5 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+          + Task
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5">
+    <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT SIDEBAR (Shown on Overview & Notes; Hidden on Weekly Calendar for Full Width) -->
+      <aside id="left-sidebar" class="lg:col-span-3 space-y-4">
+        <!-- 6-Month Timeline Card -->
+        <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">6-Month Timeline</span>
+              <h2 class="text-sm font-extrabold text-ink">Months &amp; Weeks</h2>
+            </div>
+            <span id="sidebar-overall-pct" class="px-2 py-0.5 rounded-full bg-done-bg border border-done-border text-done-text text-[11px] font-extrabold">
+              0%
+            </span>
+          </div>
+
+          <!-- 6 Month Pills -->
+          <div id="sidebar-months-grid" class="grid grid-cols-2 gap-1.5"></div>
+
+          <!-- Active Month Weeks List -->
+          <div class="pt-2 border-t border-paper space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-bold text-ink-muted">
+              <span id="sidebar-active-month-label">December 2026</span>
+              <span>Select Week</span>
+            </div>
+            <div id="sidebar-weeks-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Fast Bulk Tools Card -->
+        <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-lavender-dark">Fast Bulk Tools</span>
+            <span class="px-2 py-0.5 rounded-md bg-lavender-light text-lavender-dark text-[10px] font-bold">Multi-Week</span>
+          </div>
+          <p class="text-xs text-ink-muted leading-relaxed">
+            Add repeating tasks or goals across 4, 12, or all weeks at once—or sync your progressive routines.
+          </p>
+          <div class="space-y-2">
+            <button type="button" id="btn-sidebar-bulk-add" class="w-full px-3 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+              ⚡ Bulk Add Goals &amp; Tasks
+            </button>
+            <button type="button" id="btn-sidebar-sync-exercises" class="w-full px-3 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+              ↻ Sync 12-Week Exercises
+            </button>
+            <button type="button" id="btn-sidebar-sync-hair" class="w-full px-3 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-ink text-xs font-bold transition cursor-pointer">
+              ↻ Sync Hair Removal (W3 Start)
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT MAIN CONTENT AREA -->
+      <div id="main-content-col" class="lg:col-span-9 space-y-5">
+
+        <!-- =============================================================== -->
+        <!-- VIEW 1: OVERVIEW                                                -->
+        <!-- =============================================================== -->
+        <section id="view-overview" class="space-y-5 hidden">
+          <!-- Active Month Focus Banner -->
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lavender-dark">Active Month Focus</span>
+                <h2 id="overview-month-heading" class="text-base sm:text-lg font-extrabold text-ink">
+                  December 2026 • Year-End Foundation
+                </h2>
+              </div>
+              <span id="overview-month-stats" class="px-3 py-1 rounded-full bg-done-bg border border-done-border text-done-text text-xs font-bold self-start sm:self-auto">
+                0 / 0 tasks done (0%)
+              </span>
+            </div>
+            <div class="w-full h-2.5 bg-paper-cream rounded-full overflow-hidden border border-paper">
+              <div id="overview-month-bar" class="progress-smooth h-full bg-done-accent rounded-full" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Overall Subject Progress (AWS, Java, Fiqh, Fitness, Hair Removal, Habits) -->
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-dusty-dark">All-Track Progress Meter</span>
+                <h3 class="text-base font-extrabold text-ink">Progress by Subject</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button type="button" id="btn-restore-subjects" class="hidden px-2.5 py-1 rounded-lg bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink-muted hover:text-ink transition cursor-pointer">
+                  ↺ Restore Hidden Subjects
+                </button>
+                <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper">
+                  <button type="button" data-subj-scope="all" class="subj-scope-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+                    All 6 Months
+                  </button>
+                  <button type="button" data-subj-scope="month" class="subj-scope-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+                    This Month
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="subject-progress-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- Weekly Goals for Every Week (with + Goal button on each week card) -->
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lavender-dark">Monthly Goal Breakdown</span>
+                <h3 id="weekly-goals-section-title" class="text-base font-extrabold text-ink">
+                  Weekly Goals for Every Week
+                </h3>
+              </div>
+              <span class="text-xs text-ink-muted">Click <strong>+ Goal</strong> on any week (and repeat across 4–12 weeks!)</span>
+            </div>
+            <div id="weekly-goals-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Footer Utilities Bar -->
+          <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-footer-import-pack" class="px-3.5 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+                + Import Pack
+              </button>
+              <button type="button" id="btn-export-json" class="px-3 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer">
+                Export JSON
+              </button>
+              <label class="px-3 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer">
+                Import JSON
+                <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+            <button type="button" id="btn-open-reset" class="px-3 py-2 rounded-xl bg-white hover:bg-dusty-light text-dusty-dark border border-paper text-xs font-bold transition cursor-pointer">
+              Reset Atlas
+            </button>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: FULL-WIDTH WEEKLY CALENDAR                              -->
+        <!-- =============================================================== -->
+        <section id="view-calendar" class="space-y-4">
+          <!-- Compact Full-Width Calendar Toolbar -->
+          <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs space-y-3">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+              <!-- Month & Week Picker -->
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5">
+                  <label for="cal-month-select" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Month:</label>
+                  <select id="cal-month-select" class="bg-paper-cream border border-paper rounded-xl px-3 py-1.5 text-xs font-extrabold text-ink focus:outline-none focus:border-lavender cursor-pointer"></select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <label for="cal-week-select" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Week:</label>
+                  <select id="cal-week-select" class="bg-paper-cream border border-paper rounded-xl px-3 py-1.5 text-xs font-extrabold text-ink focus:outline-none focus:border-lavender cursor-pointer"></select>
+                </div>
+                <span class="hidden sm:inline-block text-[11px] font-semibold text-ink-muted ml-1">
+                  • Drag <span class="font-bold">⋮⋮</span> to move tasks across days &amp; phases
+                </span>
+              </div>
+
+              <!-- Filter & Quick Bulk Tools -->
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper">
+                  <button type="button" data-cal-filter="all" class="cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+                    All
+                  </button>
+                  <button type="button" data-cal-filter="open" class="cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+                    Remaining
+                  </button>
+                </div>
+                <button type="button" id="btn-cal-bulk-add" class="px-3 py-1.5 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+                  ⚡ Bulk Add
+                </button>
+                <button type="button" id="btn-cal-sync-exercises" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer">
+                  ↻ Sync 12-Week Exercises
+                </button>
+                <button type="button" id="btn-cal-sync-hair" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer">
+                  ↻ Sync Hair Removal
+                </button>
+                <button type="button" id="btn-cal-add-task" class="px-3 py-1.5 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+                  + Add Task
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Week Progress Meter -->
+            <div class="space-y-1.5 pt-1 border-t border-paper/80">
+              <div class="flex items-center justify-between text-xs">
+                <span id="cal-week-stats" class="font-bold text-ink">0 of 0 tasks completed</span>
+                <span id="cal-week-pct" class="font-extrabold text-done-accent">0%</span>
+              </div>
+              <div class="w-full h-2 bg-paper-cream rounded-full overflow-hidden border border-paper">
+                <div id="cal-week-bar" class="progress-smooth h-full bg-done-accent rounded-full" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile Day-Pill Switcher (Visible on < md screens) -->
+          <div class="md:hidden space-y-3">
+            <div id="mobile-day-pills" class="grid grid-cols-7 gap-1.5"></div>
+            <div id="mobile-day-phases" class="space-y-3"></div>
+          </div>
+
+          <!-- Desktop 7-Day × 5-Phase Drag-and-Drop Grid (Visible on >= md screens) -->
+          <div class="hidden md:block bg-white border border-paper rounded-2xl shadow-2xs overflow-hidden">
+            <div class="cal-scroll overflow-x-auto">
+              <table class="w-full min-w-[1040px] border-collapse table-fixed">
+                <thead>
+                  <tr id="cal-thead-row" class="bg-paper-parchment border-b border-paper"></tr>
+                </thead>
+                <tbody id="cal-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 3: NOTES & JOURNAL                                         -->
+        <!-- =============================================================== -->
+        <section id="view-notes" class="space-y-4 hidden">
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-paper pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-dusty-dark">Weekly Reflection</span>
+                <h2 id="notes-week-heading" class="text-base sm:text-lg font-extrabold text-ink">Notes &amp; Journal</h2>
+              </div>
+              <span id="notes-status" class="px-2.5 py-1 rounded-full bg-done-bg border border-done-border text-done-text text-[11px] font-bold">
+                Saved
+              </span>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label for="note-wins" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">
+                  Weekly Wins &amp; Study Takeaways (AWS / Java / Fiqh)
+                </label>
+                <textarea id="note-wins" rows="4" placeholder="What clicked this week? Key AWS services, Java drills, or Fiqh reflections..." class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+              </div>
+              <div>
+                <label for="note-fitness" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">
+                  Fitness, Core Endurance &amp; Whole-Food Log
+                </label>
+                <textarea id="note-fitness" rows="4" placeholder="Track your squat/push-up/plank reps, Yes To Fitness sessions, and whole-food protein wins..." class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+              </div>
+              <div>
+                <label for="note-blockers" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">
+                  Obstacles, Fatigue &amp; Next-Week Adjustments
+                </label>
+                <textarea id="note-blockers" rows="4" placeholder="Any schedule friction, late nights, or adjustments to make next week smoother..." class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ADD / EDIT TASK (WITH MULTI-DAY & MULTI-WEEK REPEAT)           -->
+  <!-- ===================================================================== -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <h3 id="task-modal-title" class="text-base font-extrabold text-ink">Add Task</h3>
+        <button type="button" id="btn-close-task-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <form id="task-form" class="space-y-3.5">
+        <input type="hidden" id="task-edit-id" value="" />
+        <input type="hidden" id="task-edit-week-id" value="" />
+
+        <!-- Single Day Selector (Shown when Editing) -->
+        <div id="task-single-day-wrap" class="hidden">
+          <label for="task-day" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Day</label>
+          <select id="task-day" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+            <option value="sun">Sunday</option>
+            <option value="mon">Monday</option>
+            <option value="tue">Tuesday</option>
+            <option value="wed">Wednesday</option>
+            <option value="thu">Thursday</option>
+            <option value="fri">Friday</option>
+            <option value="sat">Saturday</option>
+          </select>
+        </div>
+
+        <!-- Multi-Day Picker (Shown when Adding) -->
+        <div id="task-multi-day-wrap" class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-ink-muted">Days</span>
+            <div class="flex items-center gap-1 text-[11px]">
+              <button type="button" data-day-preset="all" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper font-bold text-ink cursor-pointer">All</button>
+              <button type="button" data-day-preset="workdays" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper font-bold text-ink cursor-pointer">Mon–Thu</button>
+              <button type="button" data-day-preset="weekend" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper font-bold text-ink cursor-pointer">Fri–Sun</button>
+            </div>
+          </div>
+          <div id="task-day-pills" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="task-phase" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Phase</label>
+            <select id="task-phase" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="p1">1. Start First (6:00 AM)</option>
+              <option value="p2">2. Pre-Study Review</option>
+              <option value="p3" selected>3. Main Focus</option>
+              <option value="p4">4. After Study / PM</option>
+              <option value="p5">5. Night (Pre-9:30 PM)</option>
+            </select>
+          </div>
+          <div>
+            <label for="task-accent" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Color Theme</label>
+            <select id="task-accent" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="dusty">Dusty (Core / Fiqh / Routine)</option>
+              <option value="lavender">Lavender (Study / Sleep)</option>
+              <option value="overcast">Overcast (Gym / Work / Home)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Repeat Across Weeks (Shown when Adding) -->
+        <div id="task-repeat-wrap">
+          <label for="task-repeat" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Repeat Across Weeks</label>
+          <select id="task-repeat" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+            <option value="1">This week only (1 week)</option>
+            <option value="4">Next 4 weeks (1 month)</option>
+            <option value="12">Next 12 weeks (3 months)</option>
+            <option value="99">All remaining weeks</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="task-text" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Task Name</label>
+          <input id="task-text" type="text" required placeholder="e.g., Yes To Fitness (8:30 AM)" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-lavender" />
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-paper">
+          <button type="button" id="btn-delete-task" class="hidden px-3 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">
+            Delete
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-task-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: DELETE RECURRING TASK CHOICE                                   -->
+  <!-- ===================================================================== -->
+  <div id="delete-task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Delete Recurring Task?</h3>
+          <p id="delete-task-modal-name" class="text-xs text-ink-muted mt-0.5 truncate max-w-[300px]"></p>
+        </div>
+        <button type="button" id="btn-close-delete-task-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs sm:text-sm text-ink-muted leading-relaxed">
+        This task also appears in upcoming days or weeks. Would you like to delete only this one, or remove all future occurrences too?
+      </p>
+      <div class="space-y-2 pt-1">
+        <button type="button" id="btn-delete-one-task" class="w-full px-4 py-2.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer text-left flex items-center justify-between">
+          <span>Delete only this task</span>
+          <span class="text-[11px] text-ink-muted">1 task</span>
+        </button>
+        <button type="button" id="btn-delete-all-next-tasks" class="w-full px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer text-left flex items-center justify-between">
+          <span>Delete this &amp; all next occurrences</span>
+          <span id="delete-all-next-count" class="text-[11px] font-extrabold">0 tasks</span>
+        </button>
+      </div>
+      <div class="flex items-center justify-end pt-2 border-t border-paper">
+        <button type="button" id="btn-cancel-delete-task-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ADD / EDIT WEEKLY GOAL                                         -->
+  <!-- ===================================================================== -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <h3 id="goal-modal-title" class="text-base font-extrabold text-ink">Add Weekly Goal</h3>
+        <button type="button" id="btn-close-goal-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <form id="goal-form" class="space-y-3.5">
+        <input type="hidden" id="goal-week-id" value="" />
+        <input type="hidden" id="goal-edit-id" value="" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="goal-tag" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Category Tag</label>
+            <select id="goal-tag" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="FITNESS">FITNESS</option>
+              <option value="FOOD">FOOD</option>
+              <option value="AWS">AWS</option>
+              <option value="JAVA">JAVA</option>
+              <option value="FIQH">FIQH</option>
+              <option value="HABIT">HABIT</option>
+            </select>
+          </div>
+          <div id="goal-repeat-wrap">
+            <label for="goal-repeat" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Repeat Weeks</label>
+            <select id="goal-repeat" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="1">1 week</option>
+              <option value="4">Next 4 weeks</option>
+              <option value="12">Next 12 weeks</option>
+              <option value="99">All remaining</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="goal-text" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Goal Description</label>
+          <input id="goal-text" type="text" required placeholder="e.g., Whole foods &amp; high protein daily (no chips/cookies)" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-lavender" />
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-paper">
+          <button type="button" id="btn-delete-goal" class="hidden px-3 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">
+            Delete
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-goal-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Save Goal</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: BULK IMPORT PACK (GOALS & TASKS ACROSS MULTIPLE WEEKS)         -->
+  <!-- ===================================================================== -->
+  <div id="import-pack-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-xl w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Bulk Add Goals &amp; Tasks (Import Pack)</h3>
+          <p class="text-xs text-ink-muted mt-0.5">One item per line. Supports <code class="bg-paper-cream px-1 rounded">all</code>, <code class="bg-paper-cream px-1 rounded">workdays</code>, <code class="bg-paper-cream px-1 rounded">mon, wed</code>, or <code class="bg-paper-cream px-1 rounded">goal | TAG | text</code>.</p>
+        </div>
+        <button type="button" id="btn-close-import-pack" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <label for="import-pack-repeat" class="text-xs font-bold text-ink-muted">Apply to:</label>
+          <select id="import-pack-repeat" class="bg-paper-cream border border-paper rounded-xl px-3 py-1.5 text-xs font-bold text-ink">
+            <option value="1">Active week only (1 week)</option>
+            <option value="4">Next 4 weeks</option>
+            <option value="12">Next 12 weeks</option>
+            <option value="99">All remaining weeks</option>
+          </select>
+        </div>
+        <button type="button" id="btn-insert-pack-example" class="px-2.5 py-1.5 rounded-lg bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-lavender-dark cursor-pointer">
+          Insert Example
+        </button>
+      </div>
+
+      <textarea id="import-pack-textarea" rows="7" placeholder="goal | FOOD | Whole foods &amp; high protein daily&#10;fri | p3 | overcast | Yes To Fitness (8:30 AM)&#10;sat | p3 | overcast | Yes To Fitness (10:00 AM)" class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-xs font-mono text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-paper">
+        <button type="button" id="btn-modal-sync-exercises" class="px-3 py-2 rounded-xl bg-dusty-light hover:bg-dusty text-dusty-dark hover:text-white border border-dusty/40 text-xs font-bold transition cursor-pointer">
+          ↻ Sync 12-Week Core Exercises
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="btn-cancel-import-pack" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+          <button type="button" id="btn-confirm-import-pack" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Import Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: RESET CONFIRMATION                                             -->
+  <!-- ===================================================================== -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-extrabold text-ink">Reset 6-Month Atlas?</h3>
+      <p class="text-xs sm:text-sm text-ink-muted leading-relaxed">
+        Restores the fresh 6-month schedule with Mon/Wed 6:00 AM progressive core exercises, Fri/Sat Yes To Fitness, and your W3-start phased Hair Removal + monthly maintenance schedule. (You can still press Undo!)
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-paper">
+        <button type="button" id="btn-cancel-reset" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+        <button type="button" id="btn-confirm-reset" class="px-4 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold cursor-pointer">Reset Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CLOUD SYNC SETTINGS                                            -->
+  <!-- ===================================================================== -->
+  <div id="cloud-sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Cloud Sync Settings</h3>
+          <p class="text-xs text-ink-muted mt-0.5">Sync your progress live across laptop &amp; phone</p>
+        </div>
+        <button type="button" id="btn-close-cloud-sync" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <div id="cloud-diag-box" class="p-3 rounded-xl bg-paper-cream border border-paper text-xs text-ink-muted space-y-1">
+        <div class="font-bold text-ink">Status: <span id="cloud-diag-status">Local Mode</span></div>
+        <div id="cloud-diag-detail">Data saves automatically in this browser. Connect Firebase config to sync across devices.</div>
+      </div>
+
+      <div class="space-y-2">
+        <label for="input-sync-room" class="block text-xs font-bold uppercase tracking-wider text-ink-muted">Sync Room Code</label>
+        <div class="flex items-center gap-2">
+          <input id="input-sync-room" type="text" placeholder="sherook-main-atlas" class="flex-1 bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-mono text-ink focus:outline-none focus:border-lavender" />
+          <button type="button" id="btn-save-sync-room" class="px-3.5 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold cursor-pointer">
+            Switch
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-paper">
+        <button type="button" id="btn-force-cloud-push" class="px-3 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink cursor-pointer">
+          ↻ Reconnect / Sync Now
+        </button>
+        <button type="button" id="btn-done-cloud-sync" class="px-4 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold cursor-pointer">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: SUBJECT TASKS BREAKDOWN                                        -->
+  <!-- ===================================================================== -->
+  <div id="subject-tasks-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-2xl w-full p-5 space-y-4 my-auto max-h-[88vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 border-b border-paper pb-3 shrink-0">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="subject-modal-badge" class="px-2.5 py-0.5 rounded-md border text-xs font-extrabold">Subject</span>
+            <span id="subject-modal-scope" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">All 6 Months</span>
+          </div>
+          <p id="subject-modal-stats" class="text-xs font-bold text-ink-muted">0 of 0 tasks done (0%)</p>
+        </div>
+        <button type="button" id="btn-close-subject-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="space-y-3 shrink-0">
+        <div class="w-full h-2 bg-paper-cream rounded-full overflow-hidden border border-paper">
+          <div id="subject-modal-bar" class="progress-smooth h-full rounded-full bg-lavender" style="width: 0%;"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper">
+            <button type="button" data-subj-modal-filter="all" class="subj-modal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">All</button>
+            <button type="button" data-subj-modal-filter="open" class="subj-modal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">Remaining</button>
+            <button type="button" data-subj-modal-filter="done" class="subj-modal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">Done</button>
+          </div>
+          <span class="text-[11px] text-ink-muted">Check off tasks right here or jump to any week</span>
+        </div>
+      </div>
+
+      <div id="subject-modal-list" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-paper shrink-0">
+        <button type="button" id="btn-delete-whole-subject" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">
+          Delete Subject &amp; All Tasks
+        </button>
+        <button type="button" id="btn-done-subject-modal" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold cursor-pointer">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: DELETE WHOLE SUBJECT CONFIRMATION                              -->
+  <!-- ===================================================================== -->
+  <div id="delete-subject-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Delete Entire Subject?</h3>
+          <p id="delete-subject-modal-name" class="text-xs font-bold text-red-700 mt-0.5"></p>
+        </div>
+        <button type="button" id="btn-close-delete-subject-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <p id="delete-subject-modal-desc" class="text-xs sm:text-sm text-ink-muted leading-relaxed">
+        This will delete all tasks belonging to this subject across all 6 months and remove the subject from your tracker. (You can still press Undo!)
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-paper">
+        <button type="button" id="btn-cancel-delete-subject-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+        <button type="button" id="btn-confirm-delete-subject" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-2xs cursor-pointer">Delete Subject &amp; All Tasks</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // 1. CONSTANTS, DAYS, PHASES & 6-MONTH BLUEPRINTS
+      // =========================================================================
+      const LOCAL_STORAGE_KEY = "sherook_six_month_atlas_v5";
+      const LOCAL_ROOM_KEY = "sherook_atlas_sync_room";
+
+      // Connected to your journal-3c613 Firebase project for live cross-device sync
+      const USER_FIREBASE_CONFIG = {
+        apiKey: "AIzaSyDRgoPZsFuMm5GYTfc4DMprO0PPsXsoy_o",
+        authDomain: "journal-3c613.firebaseapp.com",
+        projectId: "journal-3c613",
+        storageBucket: "journal-3c613.firebasestorage.app",
+        messagingSenderId: "379260445212",
+        appId: "1:379260445212:web:f0b3b51139328282ec35d9"
+      };
+
+      const DAYS = [
+        { id: "sun", short: "SUN", role: "Off-Day", pill: "bg-dusty" },
+        { id: "mon", short: "MON", role: "Workday", pill: "bg-lavender" },
+        { id: "tue", short: "TUE", role: "Workday", pill: "bg-lavender" },
+        { id: "wed", short: "WED", role: "Workday", pill: "bg-lavender" },
+        { id: "thu", short: "THU", role: "Workday", pill: "bg-lavender" },
+        { id: "fri", short: "FRI", role: "Gym / Off", pill: "bg-overcast" },
+        { id: "sat", short: "SAT", role: "Gym / Study", pill: "bg-dusty" }
+      ];
+
+      const DAY_ORDER = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+
+      const PHASES = [
+        { id: "p1", title: "1. START FIRST • 6:00 AM", sub: "Wake, Prep & Mon/Wed Core Circuit" },
+        { id: "p2", title: "2. PRE-STUDY REVIEW", sub: "10m Active Recall" },
+        { id: "p3", title: "3. MAIN FOCUS", sub: "Study Sprints, SFL4 Shifts & Yes To Fitness" },
+        { id: "p4", title: "4. AFTER STUDY / PM", sub: "Daily Fiqh al-Nafs & Home Reset" },
+        { id: "p5", title: "5. NIGHT • PRE-9:30 PM", sub: "Hair Removal, Clean Sink & 9:30 PM Sleep" }
+      ];
+
+      const MONTH_BLUEPRINTS = [
+        {
+          id: "dec-2026",
+          short: "Dec '26",
+          title: "December 2026",
+          theme: "Year-End Foundation",
+          weeks: [
+            { id: "w1", label: "W1 • Dec 6–12", aws: "AWS W1: L1–6, 31–55 + Q2–3", java: "Java W1: L22–33 + Q2/CE2", fiqh: "Fiqh L001 (1.5h) + Notes" },
+            { id: "w2", label: "W2 • Dec 13–19", aws: "AWS W2: L56–70 + Labs + Q4–5", java: "Java W2: L34–48 + Q3/CE3–5", fiqh: "Fiqh L002 (1.5h) + Notes" },
+            { id: "w3", label: "W3 • Dec 20–26", aws: "AWS W3: L71–85 (RDS / VPC)", java: "Java W3: L49–63 (Loops / OOP)", fiqh: "Fiqh L004–005 (1.5h) + Notes" },
+            { id: "w4", label: "W4 • Dec 27–Jan 2", aws: "AWS W4: L86–100 + Review", java: "Java W4: L64–78 + Practice", fiqh: "Fiqh L006–007 (1.5h) + Notes" }
+          ]
+        },
+        {
+          id: "jan-2027",
+          short: "Jan '27",
+          title: "January 2027",
+          theme: "Momentum & Core Strength",
+          weeks: [
+            { id: "w5", label: "W5 • Jan 3–9", aws: "AWS W5: IAM & KMS Deep Dive", java: "Java W5: OOP & Collections", fiqh: "Fiqh L008–009 (1.5h) + Notes" },
+            { id: "w6", label: "W6 • Jan 10–16", aws: "AWS W6: S3, CloudFront & CDN", java: "Java W6: Streams & Lambdas", fiqh: "Fiqh L010–011 (1.5h) + Notes" },
+            { id: "w7", label: "W7 • Jan 17–23", aws: "AWS W7: EC2, ALB & Auto Scaling", java: "Java W7: Exception Handling", fiqh: "Fiqh L012–013 (1.5h) + Notes" },
+            { id: "w8", label: "W8 • Jan 24–30", aws: "AWS W8: Serverless & Lambda", java: "Java W8: Mini Console Project", fiqh: "Fiqh L014–015 (1.5h) + Notes" }
+          ]
+        },
+        {
+          id: "feb-2027",
+          short: "Feb '27",
+          title: "February 2027",
+          theme: "AWS & Java Deep Dive",
+          weeks: [
+            { id: "w9", label: "W9 • Jan 31–Feb 6", aws: "AWS W9: VPC Networking & PrivateLink", java: "Java W9: Spring Boot Basics", fiqh: "Fiqh L016–017 (1.5h) + Notes" },
+            { id: "w10", label: "W10 • Feb 7–13", aws: "AWS W10: SQS, SNS & EventBridge", java: "Java W10: REST APIs & CRUD", fiqh: "Fiqh L018–019 (1.5h) + Notes" },
+            { id: "w11", label: "W11 • Feb 14–20", aws: "AWS W11: Databases (RDS / DynamoDB)", java: "Java W11: Spring Data JPA", fiqh: "Fiqh L020–021 (1.5h) + Notes" },
+            { id: "w12", label: "W12 • Feb 21–27", aws: "AWS W12: Security & Monitoring", java: "Java W12: Unit Testing & JUnit", fiqh: "Fiqh L022–023 (1.5h) + Notes" }
+          ]
+        },
+        {
+          id: "mar-2027",
+          short: "Mar '27",
+          title: "March 2027",
+          theme: "Projects & Endurance",
+          weeks: [
+            { id: "w13", label: "W13 • Feb 28–Mar 6", aws: "AWS W13: High Availability Labs", java: "Java W13: DSA Arrays & Maps", fiqh: "Fiqh L024–025 (1.5h) + Notes" },
+            { id: "w14", label: "W14 • Mar 7–13", aws: "AWS W14: Cost Optimization", java: "Java W14: DSA Trees & Graphs", fiqh: "Fiqh L026–027 (1.5h) + Notes" },
+            { id: "w15", label: "W15 • Mar 14–20", aws: "AWS W15: Disaster Recovery", java: "Java W15: Portfolio API Build", fiqh: "Fiqh L028–029 (1.5h) + Notes" },
+            { id: "w16", label: "W16 • Mar 21–27", aws: "AWS W16: Practice Exam #1", java: "Java W16: Portfolio Deploy", fiqh: "Fiqh L030–031 (1.5h) + Notes" }
+          ]
+        },
+        {
+          id: "apr-2027",
+          short: "Apr '27",
+          title: "April 2027",
+          theme: "Mock Exams & Polish",
+          weeks: [
+            { id: "w17", label: "W17 • Mar 28–Apr 3", aws: "AWS W17: Exam #1 Gap Review", java: "Java W17: System Design Notes", fiqh: "Fiqh L032–033 (1.5h) + Notes" },
+            { id: "w18", label: "W18 • Apr 4–10", aws: "AWS W18: Practice Exam #2", java: "Java W18: Coding Drill Set A", fiqh: "Fiqh L034–035 (1.5h) + Notes" },
+            { id: "w19", label: "W19 • Apr 11–17", aws: "AWS W19: Practice Exam #3", java: "Java W19: Coding Drill Set B", fiqh: "Fiqh L036–037 (1.5h) + Notes" },
+            { id: "w20", label: "W20 • Apr 18–24", aws: "AWS W20: Weak-Domain Drills", java: "Java W20: Mock Interview Prep", fiqh: "Fiqh L038–039 (1.5h) + Notes" }
+          ]
+        },
+        {
+          id: "may-2027",
+          short: "May '27",
+          title: "May 2027",
+          theme: "Certification & Mastery",
+          weeks: [
+            { id: "w21", label: "W21 • Apr 25–May 1", aws: "AWS W21: Practice Exam #4", java: "Java W21: Portfolio Polish", fiqh: "Fiqh L040–041 (1.5h) + Notes" },
+            { id: "w22", label: "W22 • May 2–8", aws: "AWS W22: Final Cheat-Sheet Review", java: "Java W22: Resume & GitHub", fiqh: "Fiqh L042–043 (1.5h) + Notes" },
+            { id: "w23", label: "W23 • May 9–15", aws: "AWS SAA-C03 Exam Week!", java: "Java W23: Interview Practice", fiqh: "Fiqh L044–045 (1.5h) + Notes" },
+            { id: "w24", label: "W24 • May 16–22", aws: "AWS Post-Cert Cloud Lab", java: "Java W24: 6-Month Retrospective", fiqh: "Fiqh L046–047 (1.5h) + Notes" }
+          ]
+        }
+      ];
+
+      // Phased Hair Removal Schedule — Starting Week 3 of Dec (W3)
+      // Each part: 3×/wk for 3 weeks -> 2×/wk for 3 weeks -> Monthly Maintenance (every 4 weeks)
+      function getHairRemovalTasksForWeek(weekNum) {
+        if (weekNum < 3) return [];
+
+        const days3x = ["sun", "tue", "thu"];
+        const days2x = ["sun", "thu"];
+        const out = [];
+
+        if (weekNum >= 3 && weekNum <= 5) {
+          days3x.forEach(function (d, i) {
+            out.push({ day: d, text: "Hair Removal: Half Arms & Half Legs (3×/wk • #" + (i + 1) + "/3)" });
+          });
+        } else if (weekNum >= 6 && weekNum <= 8) {
+          days2x.forEach(function (d, i) {
+            out.push({ day: d, text: "Hair Removal: Half Arms & Half Legs (2×/wk • #" + (i + 1) + "/2)" });
+          });
+        } else if (weekNum >= 9 && weekNum <= 11) {
+          days3x.forEach(function (d, i) {
+            out.push({ day: d, text: "Hair Removal: Other Half Arm, Armpit & Stomach (3×/wk • #" + (i + 1) + "/3)" });
+          });
+        } else if (weekNum >= 12 && weekNum <= 14) {
+          days2x.forEach(function (d, i) {
+            out.push({ day: d, text: "Hair Removal: Other Half Arm, Armpit & Stomach (2×/wk • #" + (i + 1) + "/2)" });
+          });
+        } else if (weekNum >= 15 && weekNum <= 17) {
+          days3x.forEach(function (d, i) {
+            out.push({ day: d, text: "Hair Removal: Back & Other Half Leg (3×/wk • #" + (i + 1) + "/3)" });
+          });
+        } else if (weekNum >= 18 && weekNum <= 20) {
+          days2x.forEach(function (d, i) {
+            out.push({ day: d, text: "Hair Removal: Back & Other Half Leg (2×/wk • #" + (i + 1) + "/2)" });
+          });
+        }
+
+        // Monthly Maintenance (1× every 4 weeks) for each finished part
+        if (weekNum > 8 && (weekNum - 8) % 4 === 0) {
+          out.push({ day: "fri", text: "Hair Removal Maintenance (Monthly): Half Arms & Half Legs" });
+        }
+        if (weekNum > 14 && (weekNum - 14) % 4 === 0) {
+          out.push({ day: "fri", text: "Hair Removal Maintenance (Monthly): Other Half Arm, Armpit & Stomach" });
+        }
+        if (weekNum > 20 && (weekNum - 20) % 4 === 0) {
+          out.push({ day: "sat", text: "Hair Removal Maintenance (Monthly): Back & Other Half Leg" });
+        }
+
+        return out;
+      }
+
+      // 12-Week Progressive 7-Move Core & Full-Body Circuit (Stages 1–4)
+      function getCoreCircuitForWeekNumber(weekNum) {
+        if (weekNum <= 4) {
+          return [
+            "Bodyweight Squats (12 reps × 2)",
+            "Push-Ups: Incline/Knee (6–8 reps × 2)",
+            "Forearm Plank (20 sec × 2)",
+            "Dead Bug (8/side × 2)",
+            "Bird-Dog (8/side × 2)",
+            "Glute Bridge (12 reps × 2)",
+            "Slow Mountain Climbers (8/side × 2)"
+          ];
+        }
+        if (weekNum <= 7) {
+          return [
+            "Bodyweight Squats (15–18 reps × 2–3)",
+            "Push-Ups: Knee/Incline (10 reps × 2–3)",
+            "Forearm Plank (35 sec × 2–3)",
+            "Dead Bug (10/side × 2–3)",
+            "Bird-Dog (10/side × 2–3)",
+            "Glute Bridge (15 reps × 2–3)",
+            "Slow Mountain Climbers (10/side × 2–3)"
+          ];
+        }
+        if (weekNum <= 10) {
+          return [
+            "Bodyweight Squats (20–25 reps × 3)",
+            "Push-Ups: 12 Knee or 6–8 Full (× 3)",
+            "Forearm Plank (50 sec × 3)",
+            "Dead Bug (12/side × 3)",
+            "Bird-Dog (12/side × 3)",
+            "Glute Bridge (20 reps × 3)",
+            "Slow Mountain Climbers (14/side × 3)"
+          ];
+        }
+        return [
+          "Bodyweight Squats (30 reps × 3)",
+          "Push-Ups: 10–15 Full or 15 Knee (× 3)",
+          "Forearm Plank (60–75 sec × 3)",
+          "Dead Bug (15/side × 3)",
+          "Bird-Dog (15/side × 3)",
+          "Glute Bridge (25 reps × 3)",
+          "Slow Mountain Climbers (18–20/side × 3)"
+        ];
+      }
+
+      function buildStandardWeekTasks(weekBp, weekNum) {
+        const wId = weekBp.id;
+        const tasks = [];
+        let seq = 1;
+        function add(day, phase, accent, text) {
+          tasks.push({
+            id: wId + "-t" + (seq++),
+            day: day,
+            phase: phase,
+            accent: accent,
+            text: text,
+            done: false
+          });
+        }
+
+        const coreMoves = getCoreCircuitForWeekNumber(weekNum);
+
+        // Phase 1: 6:00 AM Start First
+        add("sun", "p1", "dusty", "6:00 AM Wake & Whole-Food Prep");
+        add("mon", "p1", "dusty", "6:00 AM Wake & Prep");
+        coreMoves.forEach(function (mv) { add("mon", "p1", "dusty", mv); });
+        add("tue", "p1", "dusty", "6:00 AM Wake & Recovery Stretch");
+        add("wed", "p1", "dusty", "6:00 AM Wake & Prep");
+        coreMoves.forEach(function (mv) { add("wed", "p1", "dusty", mv); });
+        add("thu", "p1", "dusty", "6:00 AM Wake & Recovery");
+        add("fri", "p1", "dusty", "6:00 AM Wake & Protein Breakfast");
+        add("sat", "p1", "dusty", "6:00 AM Wake & Protein Breakfast");
+
+        // Phase 2: Pre-Study Review
+        add("sun", "p2", "lavender", "Knowt Java Recall (10m)");
+        add("mon", "p2", "lavender", "Knowt Java Recall (10m)");
+        add("wed", "p2", "lavender", "Knowt Java Recall (10m)");
+        add("sat", "p2", "lavender", "Knowt AWS Recall (10m)");
+
+        // Phase 3: Main Focus
+        add("sun", "p3", "lavender", weekBp.java);
+        add("mon", "p3", "lavender", "Java Code Drill (25m)");
+        add("mon", "p3", "overcast", "Work: SFL4 Shift");
+        add("tue", "p3", "overcast", "Work: SFL4 Shift");
+        add("wed", "p3", "lavender", "Java Code Drill (25m)");
+        add("wed", "p3", "overcast", "Work: SFL4 Shift");
+        add("thu", "p3", "overcast", "Work: SFL4 Shift");
+        add("fri", "p3", "overcast", "Yes To Fitness (8:30 AM)");
+        add("sat", "p3", "overcast", "Yes To Fitness (10:00 AM)");
+        add("sat", "p3", "lavender", weekBp.aws);
+
+        // Phase 4: After Study / PM
+        add("sun", "p4", "dusty", weekBp.fiqh);
+        add("mon", "p4", "dusty", "Fiqh Daily Block (30m) + Notes");
+        add("tue", "p4", "dusty", "Fiqh Daily Block (30m) + Notes");
+        add("wed", "p4", "dusty", "Fiqh Daily Block (30m) + Notes");
+        add("thu", "p4", "dusty", "Fiqh Daily Block (30m) + Notes");
+        add("fri", "p4", "dusty", "Fiqh Off-Day Block (1.5h)");
+        add("fri", "p4", "overcast", "Laundry & Whole-Food Groceries");
+        add("sat", "p4", "dusty", "Fiqh Off-Day Block (1.5h)");
+
+        // Phase 5: Night • Pre-9:30 PM
+        getHairRemovalTasksForWeek(weekNum).forEach(function (hr) {
+          add(hr.day, "p5", "dusty", hr.text);
+        });
+        add("sun", "p5", "overcast", "Clean-Sink Reset & Whole-Food Check");
+        add("sun", "p5", "lavender", "9:30 PM Sleep");
+        add("mon", "p5", "overcast", "Clean-Sink Reset & No Processed Snacks");
+        add("mon", "p5", "lavender", "9:30 PM Sleep");
+        add("tue", "p5", "lavender", "9:30 PM Sleep");
+        add("wed", "p5", "overcast", "Clean-Sink Reset & No Processed Snacks");
+        add("wed", "p5", "lavender", "9:30 PM Sleep");
+        add("thu", "p5", "lavender", "9:30 PM Sleep");
+        add("fri", "p5", "overcast", "Clean-Sink Reset");
+        add("fri", "p5", "lavender", "9:30 PM Sleep");
+        add("sat", "p5", "overcast", "Clean-Sink Reset");
+        add("sat", "p5", "lavender", "9:30 PM Sleep");
+
+        return tasks;
+      }
+
+      function createDefaultState() {
+        let globalWeekNum = 1;
+        const months = MONTH_BLUEPRINTS.map(function (mbp) {
+          return {
+            id: mbp.id,
+            short: mbp.short,
+            title: mbp.title,
+            theme: mbp.theme,
+            weeks: mbp.weeks.map(function (wbp) {
+              const wk = {
+                id: wbp.id,
+                label: wbp.label,
+                tasks: buildStandardWeekTasks(wbp, globalWeekNum),
+                customGoals: [
+                  { id: wbp.id + "-cg-food", tag: "FOOD", text: "Whole foods & high protein daily (no chips/cookies)", done: false },
+                  { id: wbp.id + "-cg-fit", tag: "FITNESS", text: "2× Yes To Fitness (Fri/Sat) + 2× Core Circuit (Mon/Wed)", done: false }
+                ],
+                notes: { wins: "", fitness: "", blockers: "" }
+              };
+              globalWeekNum += 1;
+              return wk;
+            })
+          };
+        });
+
+        return {
+          activeView: "calendar",
+          activeMonthId: "dec-2026",
+          activeWeekId: "w3",
+          mobileDayId: "sun",
+          calendarFilter: "all",
+          subjectScope: "all",
+          hiddenSubjects: [],
+          months: months
+        };
+      }
+
+      function normalizeLoadedState(parsed) {
+        const fallback = createDefaultState();
+        const months = Array.isArray(parsed && parsed.months) && parsed.months.length > 0 ? parsed.months : fallback.months;
+        const hiddenSubjects = Array.isArray(parsed && parsed.hiddenSubjects) ? parsed.hiddenSubjects : [];
+
+        months.forEach(function (m, mIdx) {
+          const bp = MONTH_BLUEPRINTS[mIdx] || null;
+          if (!m.title) m.title = bp ? bp.title : ("Month " + (mIdx + 1));
+          if (!m.short) m.short = bp ? bp.short : ("Month " + (mIdx + 1));
+          if (!m.theme) m.theme = m.subtitle || (bp ? bp.theme : "Execution & Consistency");
+          (m.weeks || []).forEach(function (w) {
+            if (!Array.isArray(w.tasks)) w.tasks = [];
+            w.tasks = w.tasks.filter(function (t) {
+              return t && String(t.text || "").trim().length > 0;
+            });
+            w.tasks.forEach(function (t) {
+              if (t && t.accent === "lavendar") t.accent = "lavender";
+            });
+            if (!Array.isArray(w.customGoals)) w.customGoals = [];
+            if (!w.notes || typeof w.notes !== "object") {
+              w.notes = { wins: "", fitness: "", blockers: "" };
+            }
+          });
+        });
+
+        // Auto-repair Hair Removal if not hidden and the new W3-start phased tasks are missing
+        if (hiddenSubjects.indexOf("hair") === -1) {
+          let hasNewPhasedHair = false;
+          months.forEach(function (m) {
+            (m.weeks || []).forEach(function (w) {
+              (w.tasks || []).forEach(function (t) {
+                if (/Half Arms & Half Legs/i.test(t.text || "")) {
+                  hasNewPhasedHair = true;
+                }
+              });
+            });
+          });
+
+          if (!hasNewPhasedHair) {
+            let globalIdx = 1;
+            months.forEach(function (m) {
+              (m.weeks || []).forEach(function (w) {
+                w.tasks = (w.tasks || []).filter(function (t) {
+                  return !/\b(hair removal|hair:|armpit|half arm|half leg)\b/i.test(t.text || "");
+                });
+                const schedule = getHairRemovalTasksForWeek(globalIdx);
+                schedule.forEach(function (hr, hIdx) {
+                  w.tasks.push({
+                    id: w.id + "-hair-" + hr.day + "-" + hIdx,
+                    day: hr.day,
+                    phase: "p5",
+                    accent: "dusty",
+                    text: hr.text,
+                    done: false
+                  });
+                });
+                globalIdx += 1;
+              });
+            });
+          }
+        }
+
+        return {
+          activeView: ["overview", "calendar", "notes"].indexOf(parsed.activeView) !== -1 ? parsed.activeView : "calendar",
+          activeMonthId: parsed.activeMonthId || months[0].id,
+          activeWeekId: parsed.activeWeekId || (months[0].weeks[2] ? months[0].weeks[2].id : "w3"),
+          mobileDayId: parsed.mobileDayId || "sun",
+          calendarFilter: parsed.calendarFilter === "open" ? "open" : "all",
+          subjectScope: parsed.subjectScope === "month" ? "month" : "all",
+          hiddenSubjects: hiddenSubjects,
+          months: months
+        };
+      }
+
+      // =========================================================================
+      // 2. STATE, UNDO STACK & LOCAL/CLOUD STORAGE
+      // =========================================================================
+      let state = loadLocalState();
+      const undoStack = [];
+      let selectedTaskDays = ["mon"];
+      let pendingDeleteCtx = null;
+      let pendingDeleteSubjectId = null;
+      let dragState = null;
+      let activeSubjectModalId = null;
+      let subjectModalFilter = "all";
+
+      // Firebase Cloud Sync handles
+      let db = null;
+      let auth = null;
+      let currentUser = null;
+      let unsubscribeRoom = null;
+      let cloudSaveTimer = null;
+      let lastLocalSaveTs = 0;
+      let firebaseApi = null;
+
+      function resolveInitialSyncRoom() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const fromUrl = params.get("room");
+          if (fromUrl) {
+            const clean = fromUrl.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+            if (clean) {
+              localStorage.setItem(LOCAL_ROOM_KEY, clean);
+              return clean;
+            }
+          }
+          const saved = localStorage.getItem(LOCAL_ROOM_KEY);
+          if (saved) return saved;
+        } catch (e) {}
+        return "sherook-main-atlas";
+      }
+
+      let syncRoomId = resolveInitialSyncRoom();
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+          if (raw) {
+            return normalizeLoadedState(JSON.parse(raw));
+          }
+        } catch (e) {}
+        return createDefaultState();
+      }
+
+      function pushUndoSnapshot() {
+        try {
+          undoStack.push(JSON.stringify(state));
+          if (undoStack.length > 25) undoStack.shift();
+          updateUndoButton();
+        } catch (e) {}
+      }
+
+      function updateUndoButton() {
+        const btn = document.getElementById("btn-undo");
+        if (btn) btn.disabled = undoStack.length === 0;
+      }
+
+      function saveState(immediateCloud) {
+        try {
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        const notesStatus = document.getElementById("notes-status");
+        if (notesStatus) {
+          notesStatus.textContent = "Saved • " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        }
+        if (db && currentUser && firebaseApi) {
+          if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+          if (immediateCloud) {
+            writeStateToCloudNow();
+          } else {
+            cloudSaveTimer = setTimeout(writeStateToCloudNow, 280);
+          }
+        }
+      }
+
+      function setCloudStatus(mode, label, detail) {
+        const dot = document.getElementById("cloud-status-dot");
+        const lbl = document.getElementById("cloud-status-label");
+        const diagStatus = document.getElementById("cloud-diag-status");
+        const diagDetail = document.getElementById("cloud-diag-detail");
+        if (lbl) lbl.textContent = label;
+        if (diagStatus) diagStatus.textContent = label;
+        if (diagDetail && detail) diagDetail.textContent = detail;
+        if (dot) {
+          dot.className = "w-2 h-2 rounded-full " + (
+            mode === "ok" ? "bg-done-accent" : mode === "error" ? "bg-red-500" : "bg-overcast"
+          );
+        }
+      }
+
+      async function writeStateToCloudNow() {
+        if (!db || !currentUser || !firebaseApi) return;
+        try {
+          const appId = typeof window.__app_id !== "undefined" ? window.__app_id : "sherook-study-hub";
+          const ref = firebaseApi.doc(db, "artifacts", appId, "public", "data", "atlas_sync", syncRoomId);
+          lastLocalSaveTs = Date.now();
+          await firebaseApi.setDoc(ref, {
+            payload: JSON.stringify(state),
+            updatedAt: lastLocalSaveTs,
+            updatedBy: currentUser.uid,
+            serverTime: firebaseApi.serverTimestamp()
+          }, { merge: true });
+          setCloudStatus("ok", "Cloud Synced", "Room: " + syncRoomId + " • Last synced " + new Date().toLocaleTimeString());
+        } catch (err) {
+          setCloudStatus("error", "Sync Error", (err && err.code ? err.code + ": " : "") + (err && err.message ? err.message : "Could not write to cloud."));
+        }
+      }
+
+      function subscribeToSyncRoom() {
+        if (!db || !currentUser || !firebaseApi) return;
+        if (unsubscribeRoom) {
+          unsubscribeRoom();
+          unsubscribeRoom = null;
+        }
+        const appId = typeof window.__app_id !== "undefined" ? window.__app_id : "sherook-study-hub";
+        const ref = firebaseApi.doc(db, "artifacts", appId, "public", "data", "atlas_sync", syncRoomId);
+        unsubscribeRoom = firebaseApi.onSnapshot(ref, function (snap) {
+          if (!snap.exists()) {
+            writeStateToCloudNow();
+            return;
+          }
+          const data = snap.data();
+          if (data && data.payload) {
+            if (data.updatedBy === currentUser.uid && data.updatedAt <= lastLocalSaveTs) {
+              setCloudStatus("ok", "Cloud Synced", "Room: " + syncRoomId + " • Up to date");
+              return;
+            }
+            try {
+              const incoming = normalizeLoadedState(JSON.parse(data.payload));
+              state = incoming;
+              try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              renderAll();
+              setCloudStatus("ok", "Cloud Synced", "Room: " + syncRoomId + " • Live synced");
+            } catch (e) {}
+          }
+        }, function (err) {
+          setCloudStatus("error", "Sync Error", (err && err.code ? err.code + ": " : "") + (err && err.message ? err.message : "Permission or network issue."));
+        });
+      }
+
+      async function initCloudSync() {
+        try {
+          let resolvedConfig = USER_FIREBASE_CONFIG;
+          if (!resolvedConfig && typeof window.__firebase_config !== "undefined" && window.__firebase_config) {
+            resolvedConfig = typeof window.__firebase_config === "string"
+              ? JSON.parse(window.__firebase_config)
+              : window.__firebase_config;
+          }
+          if (!resolvedConfig || !resolvedConfig.apiKey) {
+            setCloudStatus("local", "Local Mode", "Saved in this browser. Add Firebase config to sync live across devices.");
+            return;
+          }
+          setCloudStatus("local", "Connecting...", "Signing into cloud sync...");
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          ]);
+          firebaseApi = {
+            doc: fsMod.doc,
+            setDoc: fsMod.setDoc,
+            onSnapshot: fsMod.onSnapshot,
+            serverTimestamp: fsMod.serverTimestamp
+          };
+          const app = appMod.initializeApp(resolvedConfig);
+          auth = authMod.getAuth(app);
+          db = fsMod.getFirestore(app);
+
+          if (typeof window.__initial_auth_token !== "undefined" && window.__initial_auth_token) {
+            await authMod.signInWithCustomToken(auth, window.__initial_auth_token);
+          } else {
+            await authMod.signInAnonymously(auth);
+          }
+
+          authMod.onAuthStateChanged(auth, function (user) {
+            currentUser = user;
+            if (user) {
+              subscribeToSyncRoom();
+            }
+          });
+        } catch (err) {
+          setCloudStatus("error", "Local Mode", "Cloud sync unavailable: " + (err && err.message ? err.message : "offline"));
+        }
+      }
+
+      // =========================================================================
+      // 3. HELPERS, LOOKUPS & SUBJECT PROGRESS ENGINE
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showToast(msg) {
+        const host = document.getElementById("toast-host");
+        if (!host) return;
+        const el = document.createElement("div");
+        el.className = "bg-ink text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg border border-white/15 transition-opacity duration-300";
+        el.textContent = msg;
+        host.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = "0";
+          setTimeout(function () { el.remove(); }, 300);
+        }, 2400);
+      }
+
+      function bindClick(id, fn) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", fn);
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove("hidden");
+          el.classList.add("flex");
+        }
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("hidden");
+          el.classList.remove("flex");
+        }
+      }
+
+      function getAllWeeksFlat() {
+        const out = [];
+        state.months.forEach(function (m) {
+          (m.weeks || []).forEach(function (w) {
+            out.push({ month: m, week: w });
+          });
+        });
+        return out;
+      }
+
+      function getActiveMonth() {
+        return state.months.find(function (m) { return m.id === state.activeMonthId; }) || state.months[0];
+      }
+
+      function findWeekEntryById(weekId) {
+        return getAllWeeksFlat().find(function (item) { return item.week.id === weekId; }) || null;
+      }
+
+      function findWeekById(weekId) {
+        const found = findWeekEntryById(weekId);
+        return found ? found.week : null;
+      }
+
+      function getActiveWeek() {
+        const m = getActiveMonth();
+        const inMonth = (m.weeks || []).find(function (w) { return w.id === state.activeWeekId; });
+        if (inMonth) return inMonth;
+        const any = findWeekById(state.activeWeekId);
+        if (any) return any;
+        return m.weeks[0];
+      }
+
+      function getTargetWeeksFrom(startWeekId, count) {
+        const flat = getAllWeeksFlat();
+        const idx = flat.findIndex(function (item) { return item.week.id === startWeekId; });
+        const start = idx >= 0 ? idx : 0;
+        const end = count >= 99 ? flat.length : Math.min(flat.length, start + count);
+        return flat.slice(start, end).map(function (item) { return item.week; });
+      }
+
+      function expandDayToken(rawToken) {
+        const tok = String(rawToken || "").trim().toLowerCase();
+        if (tok === "all" || tok === "daily") return DAYS.map(function (d) { return d.id; });
+        if (tok === "workdays" || tok === "mon-thu") return ["mon", "tue", "wed", "thu"];
+        if (tok === "weekend" || tok === "fri-sun") return ["fri", "sat", "sun"];
+        const valid = new Set(DAYS.map(function (d) { return d.id; }));
+        const parts = tok.split(/[,\s/]+/).map(function (p) { return p.slice(0, 3); }).filter(function (p) { return valid.has(p); });
+        return parts.length > 0 ? parts : ["mon"];
+      }
+
+      const SUBJECT_DEFS = [
+        {
+          id: "aws",
+          name: "AWS SAA-C03",
+          badgeCls: "bg-lavender-light text-lavender-dark border-lavender/40",
+          barCls: "bg-lavender",
+          test: /\b(aws|saa|cloud lab|system design|vpc|iam|s3|rds|lambda|cloudfront|route 53)\b/i
+        },
+        {
+          id: "java",
+          name: "Java Programming",
+          badgeCls: "bg-lavender-light text-lavender-dark border-lavender/40",
+          barCls: "bg-lavender-dark",
+          test: /\b(java|spring|dsa|coding|quiz|project|leetcode|oop)\b/i
+        },
+        {
+          id: "fiqh",
+          name: "Fiqh al-Nafs",
+          badgeCls: "bg-dusty-light text-dusty-dark border-dusty/40",
+          barCls: "bg-dusty",
+          test: /\b(fiqh|muhasabah)\b/i
+        },
+        {
+          id: "fitness",
+          name: "Fitness & Core",
+          badgeCls: "bg-done-bg text-done-text border-done-border",
+          barCls: "bg-done-accent",
+          test: /\b(yes to fitness|gym|boxing|squat|push-?up|plank|dead bug|bird-?dog|glute bridge|mountain climber|core|korean|treadmill|merach|walk|stretch)\b/i
+        },
+        {
+          id: "hair",
+          name: "Hair Removal",
+          badgeCls: "bg-dusty-light text-dusty-dark border-dusty/40",
+          barCls: "bg-dusty-dark",
+          test: /\b(hair removal|hair:|armpit|half arm|half leg)\b/i
+        },
+        {
+          id: "habits",
+          name: "Whole Foods & Sleep",
+          badgeCls: "bg-overcast-light text-overcast-dark border-overcast/40",
+          barCls: "bg-overcast-dark",
+          test: /\b(whole-?food|protein|no processed|9:30 pm sleep|clean-sink|laundry|groceries|wake)\b/i
+        }
+      ];
+
+      function computeSubjectProgress(scope) {
+        const weeksToScan = scope === "month"
+          ? (getActiveMonth().weeks || [])
+          : getAllWeeksFlat().map(function (item) { return item.week; });
+        const hidden = Array.isArray(state.hiddenSubjects) ? state.hiddenSubjects : [];
+
+        return SUBJECT_DEFS.filter(function (def) {
+          return hidden.indexOf(def.id) === -1;
+        }).map(function (def) {
+          let total = 0;
+          let done = 0;
+          weeksToScan.forEach(function (w) {
+            (w.tasks || []).forEach(function (t) {
+              if (t && !t.infoOnly && def.test.test(t.text || "")) {
+                total += 1;
+                if (t.done) done += 1;
+              }
+            });
+          });
+          return {
+            def: def,
+            total: total,
+            done: done,
+            pct: total > 0 ? Math.round((done / total) * 100) : 0
+          };
+        });
+      }
+
+      // =========================================================================
+      // 4. RENDERING: HEADER, SIDEBAR, OVERVIEW, CALENDAR & NOTES
+      // =========================================================================
+      function renderHeaderAndLayout() {
+        const m = getActiveMonth();
+        const w = getActiveWeek();
+        const total = w.tasks.length;
+        const done = w.tasks.filter(function (t) { return t.done; }).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        const pill = document.getElementById("header-progress-pill");
+        const sub = document.getElementById("header-subtitle");
+        if (pill) pill.textContent = done + "/" + total + " (" + pct + "%)";
+        if (sub) sub.textContent = m.title + " • " + w.label;
+
+        document.querySelectorAll(".view-tab-btn").forEach(function (btn) {
+          const active = btn.getAttribute("data-view") === state.activeView;
+          btn.className = active
+            ? "view-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-lavender text-white shadow-2xs"
+            : "view-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-ink-muted hover:text-ink";
+        });
+
+        const sidebar = document.getElementById("left-sidebar");
+        const mainCol = document.getElementById("main-content-col");
+        const isCalendar = state.activeView === "calendar";
+
+        if (sidebar) sidebar.classList.toggle("hidden", isCalendar);
+        if (mainCol) {
+          mainCol.className = isCalendar ? "lg:col-span-12 space-y-5" : "lg:col-span-9 space-y-5";
+        }
+
+        ["overview", "calendar", "notes"].forEach(function (v) {
+          const sec = document.getElementById("view-" + v);
+          if (sec) sec.classList.toggle("hidden", state.activeView !== v);
+        });
+
+        updateUndoButton();
+      }
+
+      function renderSidebar() {
+        const monthsGrid = document.getElementById("sidebar-months-grid");
+        const weeksList = document.getElementById("sidebar-weeks-list");
+        const monthLbl = document.getElementById("sidebar-active-month-label");
+        const overallPctEl = document.getElementById("sidebar-overall-pct");
+
+        let allTotal = 0;
+        let allDone = 0;
+        getAllWeeksFlat().forEach(function (item) {
+          allTotal += item.week.tasks.length;
+          allDone += item.week.tasks.filter(function (t) { return t.done; }).length;
+        });
+        if (overallPctEl) {
+          overallPctEl.textContent = (allTotal > 0 ? Math.round((allDone / allTotal) * 100) : 0) + "%";
+        }
+
+        const activeM = getActiveMonth();
+        const activeW = getActiveWeek();
+        if (monthLbl) monthLbl.textContent = activeM.title;
+
+        if (monthsGrid) {
+          monthsGrid.innerHTML = state.months.map(function (m) {
+            const active = m.id === activeM.id;
+            return (
+              '<button type="button" data-select-month="' + escapeHtml(m.id) + '" class="px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ' +
+                (active
+                  ? 'bg-lavender text-white border-lavender shadow-2xs'
+                  : 'bg-paper-cream hover:bg-paper-tint text-ink border-paper') + '">' +
+                escapeHtml(m.short || m.title) +
+              '</button>'
+            );
+          }).join("");
+        }
+
+        if (weeksList) {
+          weeksList.innerHTML = (activeM.weeks || []).map(function (w) {
+            const active = w.id === activeW.id;
+            const total = w.tasks.length;
+            const done = w.tasks.filter(function (t) { return t.done; }).length;
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            return (
+              '<button type="button" data-select-week="' + escapeHtml(w.id) + '" class="w-full text-left p-2.5 rounded-xl border transition cursor-pointer space-y-1.5 ' +
+                (active
+                  ? 'bg-lavender-light/70 border-lavender ring-1 ring-lavender/40'
+                  : 'bg-paper-cream/60 hover:bg-paper-tint border-paper') + '">' +
+                '<div class="flex items-center justify-between text-xs">' +
+                  '<span class="font-bold text-ink truncate">' + escapeHtml(w.label) + '</span>' +
+                  '<span class="font-extrabold text-done-accent ml-2">' + pct + '%</span>' +
+                '</div>' +
+                '<div class="w-full h-1.5 bg-white rounded-full overflow-hidden border border-paper/70">' +
+                  '<div class="progress-smooth h-full bg-done-accent rounded-full" style="width:' + pct + '%;"></div>' +
+                '</div>' +
+              '</button>'
+            );
+          }).join("");
+        }
+      }
+
+      function renderSubjectProgress() {
+        const grid = document.getElementById("subject-progress-grid");
+        if (!grid) return;
+
+        const restoreBtn = document.getElementById("btn-restore-subjects");
+        if (restoreBtn) {
+          const hiddenCount = Array.isArray(state.hiddenSubjects) ? state.hiddenSubjects.length : 0;
+          restoreBtn.classList.toggle("hidden", hiddenCount === 0);
+        }
+
+        document.querySelectorAll(".subj-scope-btn").forEach(function (btn) {
+          const active = btn.getAttribute("data-subj-scope") === state.subjectScope;
+          btn.className = active
+            ? "subj-scope-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lavender text-white shadow-2xs"
+            : "subj-scope-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-ink-muted hover:text-ink";
+        });
+
+        const stats = computeSubjectProgress(state.subjectScope);
+        if (stats.length === 0) {
+          grid.innerHTML =
+            '<div class="col-span-full p-5 text-center rounded-xl bg-paper-cream/60 border border-paper text-xs text-ink-muted">' +
+              'All subjects are currently hidden. Click <strong>Restore Hidden Subjects</strong> above to bring them back.' +
+            '</div>';
+          return;
+        }
+
+        grid.innerHTML = stats.map(function (s) {
+          return (
+            '<div data-open-subject="' + escapeHtml(s.def.id) + '" class="group w-full text-left p-3 rounded-xl bg-paper-cream/65 hover:bg-white border border-paper hover:border-lavender hover:shadow-xs transition cursor-pointer space-y-2">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ' + s.def.badgeCls + '">' + escapeHtml(s.def.name) + '</span>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span class="text-xs font-extrabold text-ink">' + s.pct + '%</span>' +
+                  '<button type="button" data-delete-subject="' + escapeHtml(s.def.id) + '" class="opacity-65 group-hover:opacity-100 px-1.5 py-0.5 rounded-md hover:bg-red-50 text-ink-muted hover:text-red-600 text-[11px] font-bold transition cursor-pointer" title="Delete subject &amp; all its tasks">✕</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="w-full h-2 bg-white rounded-full overflow-hidden border border-paper/80">' +
+                '<div class="progress-smooth h-full rounded-full ' + s.def.barCls + '" style="width:' + s.pct + '%;"></div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between text-[11px] text-ink-muted font-medium">' +
+                '<span>' + s.done + ' of ' + s.total + ' tasks done</span>' +
+                '<span class="font-bold text-lavender-dark">View tasks →</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderOverview() {
+        const m = getActiveMonth();
+        const headingEl = document.getElementById("overview-month-heading");
+        const statsEl = document.getElementById("overview-month-stats");
+        const barEl = document.getElementById("overview-month-bar");
+        const secTitle = document.getElementById("weekly-goals-section-title");
+        const gridEl = document.getElementById("weekly-goals-grid");
+
+        let mTotal = 0;
+        let mDone = 0;
+        m.weeks.forEach(function (w) {
+          mTotal += w.tasks.length;
+          mDone += w.tasks.filter(function (t) { return t.done; }).length;
+        });
+        const mPct = mTotal > 0 ? Math.round((mDone / mTotal) * 100) : 0;
+
+        if (headingEl) headingEl.textContent = m.title + (m.theme ? (" • " + m.theme) : "");
+        if (statsEl) statsEl.textContent = mDone + " / " + mTotal + " tasks done (" + mPct + "%)";
+        if (barEl) barEl.style.width = mPct + "%";
+        if (secTitle) secTitle.textContent = "Weekly Goals for Every Week • " + (m.short || m.title);
+
+        renderSubjectProgress();
+
+        if (!gridEl) return;
+
+        const tagStyles = {
+          FITNESS: "bg-done-bg text-done-text border-done-border",
+          FOOD: "bg-done-bg text-done-text border-done-border",
+          AWS: "bg-lavender-light text-lavender-dark border-lavender/40",
+          JAVA: "bg-lavender-light text-lavender-dark border-lavender/40",
+          FIQH: "bg-dusty-light text-dusty-dark border-dusty/40",
+          HABIT: "bg-overcast-light text-overcast-dark border-overcast/40"
+        };
+
+        gridEl.innerHTML = m.weeks.map(function (w) {
+          const wTotal = w.tasks.length;
+          const wDone = w.tasks.filter(function (t) { return t.done; }).length;
+          const wPct = wTotal > 0 ? Math.round((wDone / wTotal) * 100) : 0;
+
+          const awsTask = w.tasks.find(function (t) { return /\baws\b/i.test(t.text || "") && t.phase === "p3"; });
+          const javaTask = w.tasks.find(function (t) { return /\bjava\b/i.test(t.text || "") && t.phase === "p3"; });
+          const fiqhTask = w.tasks.find(function (t) { return /\bfiqh\b/i.test(t.text || "") && t.day === "sun"; });
+
+          const coreRows = [
+            { tag: "AWS", task: awsTask },
+            { tag: "JAVA", task: javaTask },
+            { tag: "FIQH", task: fiqhTask }
+          ].filter(function (item) { return Boolean(item.task); }).map(function (item) {
+            const t = item.task;
+            const rowCls = t.done
+              ? "bg-done-bg/70 border-done-border text-done-text"
+              : "bg-paper-cream/70 border-paper text-ink";
+            return (
+              '<div class="flex items-center gap-2 p-2 rounded-xl border text-xs ' + rowCls + '">' +
+                '<input type="checkbox" data-toggle-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="w-4 h-4 rounded accent-[#2D7A50] cursor-pointer shrink-0" ' + (t.done ? 'checked' : '') + ' />' +
+                '<span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold shrink-0 ' + (tagStyles[item.tag] || tagStyles.HABIT) + '">' + item.tag + '</span>' +
+                '<span class="flex-1 font-semibold truncate ' + (t.done ? 'line-through opacity-80' : '') + '">' + escapeHtml(t.text) + '</span>' +
+                '<button type="button" data-edit-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="px-1.5 py-0.5 rounded-md hover:bg-black/5 text-ink-muted hover:text-ink cursor-pointer" title="Edit Task">✎</button>' +
+              '</div>'
+            );
+          }).join("");
+
+          const customRows = (w.customGoals || []).map(function (g) {
+            const rowCls = g.done
+              ? "bg-done-bg/70 border-done-border text-done-text"
+              : "bg-white border-paper text-ink";
+            return (
+              '<div class="flex items-center gap-2 p-2 rounded-xl border text-xs ' + rowCls + '">' +
+                '<input type="checkbox" data-toggle-goal="' + escapeHtml(g.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="w-4 h-4 rounded accent-[#2D7A50] cursor-pointer shrink-0" ' + (g.done ? 'checked' : '') + ' />' +
+                '<span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold shrink-0 ' + (tagStyles[g.tag] || tagStyles.HABIT) + '">' + escapeHtml(g.tag || "GOAL") + '</span>' +
+                '<span class="flex-1 font-semibold truncate ' + (g.done ? 'line-through opacity-80' : '') + '">' + escapeHtml(g.text) + '</span>' +
+                '<button type="button" data-edit-goal="' + escapeHtml(g.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="px-1.5 py-0.5 rounded-md hover:bg-black/5 text-ink-muted hover:text-ink cursor-pointer" title="Edit Goal">✎</button>' +
+              '</div>'
+            );
+          }).join("");
+
+          return (
+            '<div class="p-4 rounded-2xl border border-paper bg-paper-cream/30 space-y-3">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<button type="button" data-jump-week="' + escapeHtml(w.id) + '" class="text-sm font-extrabold text-ink hover:text-lavender-dark transition cursor-pointer">' +
+                  escapeHtml(w.label) + ' →' +
+                '</button>' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="text-xs font-extrabold text-done-accent">' + wPct + '%</span>' +
+                  '<button type="button" data-add-goal-week="' + escapeHtml(w.id) + '" class="px-2.5 py-1 rounded-lg bg-white hover:bg-lavender hover:text-white border border-paper text-[11px] font-bold text-ink transition cursor-pointer">+ Goal</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="w-full h-1.5 bg-white rounded-full overflow-hidden border border-paper/80">' +
+                '<div class="progress-smooth h-full bg-done-accent rounded-full" style="width:' + wPct + '%;"></div>' +
+              '</div>' +
+              '<div class="space-y-1.5">' + coreRows + customRows + '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function getTaskCardStyle(t) {
+        if (t.done) return "bg-done-bg border-done-border text-done-text";
+        if (t.accent === "lavender") return "bg-lavender-light/70 border-lavender/45 text-ink";
+        if (t.accent === "overcast") return "bg-overcast-light/85 border-overcast/45 text-ink";
+        return "bg-dusty-light/70 border-dusty/45 text-ink";
+      }
+
+      function renderTaskCardHtml(t, weekId) {
+        return (
+          '<div draggable="true" data-task-card="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(weekId) + '" class="task-card group flex items-start gap-1.5 p-2 rounded-xl border text-[11.5px] leading-snug transition shadow-2xs ' + getTaskCardStyle(t) + '">' +
+            '<span class="drag-handle select-none cursor-grab active:cursor-grabbing text-ink-muted/60 hover:text-ink text-xs leading-none pt-0.5 shrink-0" title="Drag to move">⋮⋮</span>' +
+            '<input type="checkbox" data-toggle-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(weekId) + '" class="mt-0.5 w-3.5 h-3.5 rounded accent-[#2D7A50] cursor-pointer shrink-0" ' + (t.done ? 'checked' : '') + ' />' +
+            '<span class="flex-1 font-medium break-words ' + (t.done ? 'line-through opacity-80' : '') + '">' + escapeHtml(t.text) + '</span>' +
+            '<button type="button" data-edit-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(weekId) + '" class="opacity-60 group-hover:opacity-100 px-1 rounded hover:bg-black/5 text-ink-muted hover:text-ink cursor-pointer shrink-0" title="Edit / Delete">✎</button>' +
+          '</div>'
+        );
+      }
+
+      function renderCalendar() {
+        const m = getActiveMonth();
+        const w = getActiveWeek();
+
+        const monthSel = document.getElementById("cal-month-select");
+        const weekSel = document.getElementById("cal-week-select");
+        if (monthSel) {
+          monthSel.innerHTML = state.months.map(function (item) {
+            return '<option value="' + escapeHtml(item.id) + '"' + (item.id === m.id ? ' selected' : '') + '>' + escapeHtml(item.title) + '</option>';
+          }).join("");
+        }
+        if (weekSel) {
+          weekSel.innerHTML = (m.weeks || []).map(function (item) {
+            return '<option value="' + escapeHtml(item.id) + '"' + (item.id === w.id ? ' selected' : '') + '>' + escapeHtml(item.label) + '</option>';
+          }).join("");
+        }
+
+        document.querySelectorAll(".cal-filter-btn").forEach(function (btn) {
+          const active = btn.getAttribute("data-cal-filter") === state.calendarFilter;
+          btn.className = active
+            ? "cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lavender text-white shadow-2xs"
+            : "cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-ink-muted hover:text-ink";
+        });
+
+        const total = w.tasks.length;
+        const done = w.tasks.filter(function (t) { return t.done; }).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const statsEl = document.getElementById("cal-week-stats");
+        const pctEl = document.getElementById("cal-week-pct");
+        const barEl = document.getElementById("cal-week-bar");
+        if (statsEl) statsEl.textContent = done + " of " + total + " tasks completed";
+        if (pctEl) pctEl.textContent = pct + "%";
+        if (barEl) barEl.style.width = pct + "%";
+
+        const theadRow = document.getElementById("cal-thead-row");
+        if (theadRow) {
+          theadRow.innerHTML = DAYS.map(function (d) {
+            const dTasks = w.tasks.filter(function (t) { return t.day === d.id; });
+            const dDone = dTasks.filter(function (t) { return t.done; }).length;
+            return (
+              '<th scope="col" class="p-2.5 text-center border-r last:border-r-0 border-paper align-top">' +
+                '<div class="px-2 py-1 rounded-lg text-white text-xs font-extrabold tracking-wide ' + d.pill + '">' + d.short + '</div>' +
+                '<div class="text-[11px] font-semibold text-ink-muted mt-1">' + d.role + ' • ' + dDone + '/' + dTasks.length + '</div>' +
+              '</th>'
+            );
+          }).join("");
+        }
+
+        const tbody = document.getElementById("cal-tbody");
+        if (tbody) {
+          tbody.innerHTML = PHASES.map(function (ph) {
+            const banner =
+              '<tr class="bg-paper-parchment/85 border-y border-paper">' +
+                '<td colspan="7" class="px-3 py-2">' +
+                  '<span class="text-xs font-extrabold uppercase tracking-wider text-ink">' + escapeHtml(ph.title) + '</span>' +
+                  '<span class="text-xs text-ink-muted ml-2">' + escapeHtml(ph.sub) + '</span>' +
+                '</td>' +
+              '</tr>';
+
+            const cells = DAYS.map(function (d) {
+              let items = w.tasks.filter(function (t) { return t.phase === ph.id && t.day === d.id; });
+              if (state.calendarFilter === "open") {
+                items = items.filter(function (t) { return !t.done; });
+              }
+              const inner = items.map(function (t) { return renderTaskCardHtml(t, w.id); }).join("");
+              return (
+                '<td data-drop-day="' + d.id + '" data-drop-phase="' + ph.id + '" class="drop-cell p-2 align-top border-r last:border-r-0 border-paper bg-paper-cream/35 space-y-1.5 min-h-[64px]">' +
+                  (inner || '<div class="text-[10px] text-overcast/70 text-center py-2 select-none">—</div>') +
+                '</td>'
+              );
+            }).join("");
+
+            return banner + '<tr>' + cells + '</tr>';
+          }).join("");
+        }
+
+        const mobPills = document.getElementById("mobile-day-pills");
+        const mobPhases = document.getElementById("mobile-day-phases");
+        if (mobPills) {
+          mobPills.innerHTML = DAYS.map(function (d) {
+            const active = state.mobileDayId === d.id;
+            return (
+              '<button type="button" data-mobile-day="' + d.id + '" data-drop-day="' + d.id + '" class="day-pill py-2 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ' +
+                (active ? 'bg-lavender text-white border-lavender shadow-2xs' : 'bg-white text-ink border-paper') + '">' +
+                d.short +
+              '</button>'
+            );
+          }).join("");
+        }
+        if (mobPhases) {
+          mobPhases.innerHTML = PHASES.map(function (ph) {
+            let items = w.tasks.filter(function (t) { return t.phase === ph.id && t.day === state.mobileDayId; });
+            if (state.calendarFilter === "open") {
+              items = items.filter(function (t) { return !t.done; });
+            }
+            return (
+              '<div class="bg-white border border-paper rounded-2xl p-3 space-y-2">' +
+                '<div class="text-xs font-extrabold text-ink">' + escapeHtml(ph.title) + '</div>' +
+                '<div class="space-y-1.5">' +
+                  (items.length > 0
+                    ? items.map(function (t) { return renderTaskCardHtml(t, w.id); }).join("")
+                    : '<div class="text-xs text-ink-muted italic">No tasks in this phase</div>') +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+        }
+      }
+
+      function renderNotes() {
+        const w = getActiveWeek();
+        const heading = document.getElementById("notes-week-heading");
+        if (heading) heading.textContent = "Notes & Journal • " + w.label;
+        const notes = w.notes || { wins: "", fitness: "", blockers: "" };
+        ["wins", "fitness", "blockers"].forEach(function (field) {
+          const el = document.getElementById("note-" + field);
+          if (el && el.value !== (notes[field] || "")) {
+            el.value = notes[field] || "";
+          }
+        });
+      }
+
+      function renderAll() {
+        renderHeaderAndLayout();
+        renderSidebar();
+        renderOverview();
+        renderCalendar();
+        renderNotes();
+        if (activeSubjectModalId) renderSubjectTasksModal();
+      }
+
+      // =========================================================================
+      // 5. MODAL HELPERS: TASK, GOAL, CORE & HAIR REMOVAL SYNC
+      // =========================================================================
+      function renderTaskDayPills() {
+        const host = document.getElementById("task-day-pills");
+        if (!host) return;
+        host.innerHTML = DAYS.map(function (d) {
+          const on = selectedTaskDays.indexOf(d.id) !== -1;
+          return (
+            '<button type="button" data-toggle-form-day="' + d.id + '" class="py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ' +
+              (on ? 'bg-lavender text-white border-lavender' : 'bg-paper-cream text-ink border-paper') + '">' +
+              d.short +
+            '</button>'
+          );
+        }).join("");
+      }
+
+      function openAddTaskModal() {
+        document.getElementById("task-modal-title").textContent = "Add Task";
+        document.getElementById("task-edit-id").value = "";
+        document.getElementById("task-edit-week-id").value = getActiveWeek().id;
+        document.getElementById("task-text").value = "";
+        document.getElementById("task-phase").value = "p3";
+        document.getElementById("task-accent").value = "dusty";
+        document.getElementById("task-repeat").value = "1";
+        selectedTaskDays = [state.mobileDayId || "mon"];
+        renderTaskDayPills();
+        document.getElementById("task-single-day-wrap").classList.add("hidden");
+        document.getElementById("task-multi-day-wrap").classList.remove("hidden");
+        document.getElementById("task-repeat-wrap").classList.remove("hidden");
+        document.getElementById("btn-delete-task").classList.add("hidden");
+        openModal("task-modal");
+      }
+
+      function openEditTaskModal(weekId, taskId) {
+        const w = findWeekById(weekId) || getActiveWeek();
+        const t = (w.tasks || []).find(function (item) { return item.id === taskId; });
+        if (!t) return;
+        document.getElementById("task-modal-title").textContent = "Edit Task";
+        document.getElementById("task-edit-id").value = t.id;
+        document.getElementById("task-edit-week-id").value = w.id;
+        document.getElementById("task-day").value = t.day;
+        document.getElementById("task-phase").value = t.phase;
+        document.getElementById("task-accent").value = t.accent || "dusty";
+        document.getElementById("task-text").value = t.text;
+        document.getElementById("task-single-day-wrap").classList.remove("hidden");
+        document.getElementById("task-multi-day-wrap").classList.add("hidden");
+        document.getElementById("task-repeat-wrap").classList.add("hidden");
+        document.getElementById("btn-delete-task").classList.remove("hidden");
+        openModal("task-modal");
+      }
+
+      function openAddGoalModal(weekId) {
+        document.getElementById("goal-modal-title").textContent = "Add Weekly Goal";
+        document.getElementById("goal-week-id").value = weekId || getActiveWeek().id;
+        document.getElementById("goal-edit-id").value = "";
+        document.getElementById("goal-tag").value = "FITNESS";
+        document.getElementById("goal-text").value = "";
+        document.getElementById("goal-repeat").value = "1";
+        document.getElementById("goal-repeat-wrap").classList.remove("hidden");
+        document.getElementById("btn-delete-goal").classList.add("hidden");
+        openModal("goal-modal");
+      }
+
+      function openEditGoalModal(weekId, goalId) {
+        const w = findWeekById(weekId) || getActiveWeek();
+        const g = (w.customGoals || []).find(function (item) { return item.id === goalId; });
+        if (!g) return;
+        document.getElementById("goal-modal-title").textContent = "Edit Weekly Goal";
+        document.getElementById("goal-week-id").value = w.id;
+        document.getElementById("goal-edit-id").value = g.id;
+        document.getElementById("goal-tag").value = g.tag || "HABIT";
+        document.getElementById("goal-text").value = g.text;
+        document.getElementById("goal-repeat-wrap").classList.add("hidden");
+        document.getElementById("btn-delete-goal").classList.remove("hidden");
+        openModal("goal-modal");
+      }
+
+      function sync12WeekExercisesIntoCalendar() {
+        const targetWeeks = getTargetWeeksFrom(getActiveWeek().id, 12);
+        pushUndoSnapshot();
+        let added = 0;
+        targetWeeks.forEach(function (wk, idx) {
+          const stageWeekNum = idx + 2;
+          const moves = getCoreCircuitForWeekNumber(stageWeekNum);
+          ["mon", "wed"].forEach(function (dId) {
+            moves.forEach(function (mv, mIdx) {
+              const exists = wk.tasks.some(function (t) {
+                return t.day === dId && t.phase === "p1" && (t.text || "").toLowerCase() === mv.toLowerCase();
+              });
+              if (!exists) {
+                wk.tasks.push({
+                  id: wk.id + "-core-" + dId + "-" + Date.now().toString(36) + "-" + mIdx,
+                  day: dId,
+                  phase: "p1",
+                  accent: "dusty",
+                  text: mv,
+                  done: false
+                });
+                added += 1;
+              }
+            });
+          });
+        });
+        saveState(true);
+        renderAll();
+        showToast(added > 0 ? ("Synced " + added + " progressive core exercises across " + targetWeeks.length + " weeks!") : "All 12-week core exercises are already on your calendar!");
+      }
+
+      function syncHairRemovalPlan() {
+        const flat = getAllWeeksFlat();
+        pushUndoSnapshot();
+
+        if (Array.isArray(state.hiddenSubjects)) {
+          state.hiddenSubjects = state.hiddenSubjects.filter(function (id) { return id !== "hair"; });
+        }
+
+        flat.forEach(function (item, idx) {
+          const wk = item.week;
+          const weekNum = idx + 1;
+
+          wk.tasks = (wk.tasks || []).filter(function (t) {
+            const txt = String((t && t.text) || "").trim();
+            if (!txt) return false;
+            return !/\b(hair removal|hair:|armpit|half arm|half leg)\b/i.test(txt);
+          });
+
+          const schedule = getHairRemovalTasksForWeek(weekNum);
+          schedule.forEach(function (hr, hIdx) {
+            wk.tasks.push({
+              id: wk.id + "-hair-" + hr.day + "-" + Date.now().toString(36) + "-" + hIdx,
+              day: hr.day,
+              phase: "p5",
+              accent: "dusty",
+              text: hr.text,
+              done: false
+            });
+          });
+        });
+
+        saveState(true);
+        renderAll();
+        showToast("Cleaned old/empty hair tasks & synced W3-start Hair Removal + monthly maintenance!");
+      }
+
+      function openDeleteSubjectModal(subjectId) {
+        const def = SUBJECT_DEFS.find(function (d) { return d.id === subjectId; });
+        if (!def) return;
+
+        let matchCount = 0;
+        getAllWeeksFlat().forEach(function (item) {
+          (item.week.tasks || []).forEach(function (t) {
+            if (t && def.test.test(t.text || "")) matchCount += 1;
+          });
+        });
+
+        pendingDeleteSubjectId = subjectId;
+        const nameEl = document.getElementById("delete-subject-modal-name");
+        const descEl = document.getElementById("delete-subject-modal-desc");
+        if (nameEl) nameEl.textContent = def.name;
+        if (descEl) {
+          descEl.textContent = "This will delete " + matchCount + " task" + (matchCount === 1 ? "" : "s") + " for \"" + def.name + "\" across all 24 weeks and remove the subject from Progress by Subject. (You can still press Undo!)";
+        }
+        closeModal("subject-tasks-modal");
+        openModal("delete-subject-modal");
+      }
+
+      function confirmDeleteSubject() {
+        if (!pendingDeleteSubjectId) return;
+        const def = SUBJECT_DEFS.find(function (d) { return d.id === pendingDeleteSubjectId; });
+        if (!def) return;
+
+        const goalTagMap = {
+          aws: "AWS",
+          java: "JAVA",
+          fiqh: "FIQH",
+          fitness: "FITNESS",
+          habits: "FOOD"
+        };
+        const tagToRemove = goalTagMap[def.id] || null;
+
+        pushUndoSnapshot();
+        let removedTasks = 0;
+        getAllWeeksFlat().forEach(function (item) {
+          const wk = item.week;
+          const before = (wk.tasks || []).length;
+          wk.tasks = (wk.tasks || []).filter(function (t) {
+            return !(t && def.test.test(t.text || ""));
+          });
+          removedTasks += (before - wk.tasks.length);
+
+          if (tagToRemove && Array.isArray(wk.customGoals)) {
+            wk.customGoals = wk.customGoals.filter(function (g) {
+              return (g.tag || "").toUpperCase() !== tagToRemove;
+            });
+          }
+        });
+
+        if (!Array.isArray(state.hiddenSubjects)) state.hiddenSubjects = [];
+        if (state.hiddenSubjects.indexOf(def.id) === -1) {
+          state.hiddenSubjects.push(def.id);
+        }
+
+        activeSubjectModalId = null;
+        pendingDeleteSubjectId = null;
+        saveState(true);
+        renderAll();
+        closeModal("delete-subject-modal");
+        showToast("Deleted " + def.name + " & " + removedTasks + " task" + (removedTasks === 1 ? "" : "s") + " (Undo available)");
+      }
+
+      function renderSubjectTasksModal() {
+        if (!activeSubjectModalId) return;
+        const def = SUBJECT_DEFS.find(function (d) { return d.id === activeSubjectModalId; });
+        if (!def) return;
+
+        const scopeIsMonth = state.subjectScope === "month";
+        const weeksToScan = scopeIsMonth
+          ? (getActiveMonth().weeks || [])
+          : getAllWeeksFlat().map(function (item) { return item.week; });
+
+        const badgeEl = document.getElementById("subject-modal-badge");
+        const scopeEl = document.getElementById("subject-modal-scope");
+        const statsEl = document.getElementById("subject-modal-stats");
+        const barEl = document.getElementById("subject-modal-bar");
+        const listEl = document.getElementById("subject-modal-list");
+
+        if (badgeEl) {
+          badgeEl.textContent = def.name;
+          badgeEl.className = "px-2.5 py-0.5 rounded-md border text-xs font-extrabold " + def.badgeCls;
+        }
+        if (scopeEl) {
+          scopeEl.textContent = scopeIsMonth ? ("This Month • " + getActiveMonth().title) : "All 6 Months";
+        }
+
+        document.querySelectorAll(".subj-modal-filter-btn").forEach(function (btn) {
+          const active = btn.getAttribute("data-subj-modal-filter") === subjectModalFilter;
+          btn.className = active
+            ? "subj-modal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lavender text-white shadow-2xs"
+            : "subj-modal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-ink-muted hover:text-ink";
+        });
+
+        let total = 0;
+        let done = 0;
+        const groupedHtml = [];
+
+        weeksToScan.forEach(function (w) {
+          const allMatches = (w.tasks || []).filter(function (t) {
+            return t && !t.infoOnly && def.test.test(t.text || "");
+          });
+          if (allMatches.length === 0) return;
+
+          total += allMatches.length;
+          done += allMatches.filter(function (t) { return t.done; }).length;
+
+          const visible = allMatches.filter(function (t) {
+            if (subjectModalFilter === "open") return !t.done;
+            if (subjectModalFilter === "done") return Boolean(t.done);
+            return true;
+          });
+          if (visible.length === 0) return;
+
+          const rows = visible.map(function (t) {
+            const rowCls = t.done
+              ? "bg-done-bg/70 border-done-border text-done-text"
+              : "bg-white border-paper text-ink";
+            return (
+              '<div class="flex items-center gap-2 p-2 rounded-xl border text-xs ' + rowCls + '">' +
+                '<input type="checkbox" data-toggle-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="w-4 h-4 rounded accent-[#2D7A50] cursor-pointer shrink-0" ' + (t.done ? 'checked' : '') + ' />' +
+                '<span class="px-1.5 py-0.5 rounded bg-paper-cream border border-paper text-[10px] font-extrabold uppercase text-ink-muted shrink-0">' + escapeHtml(t.day || "") + '</span>' +
+                '<span class="flex-1 font-medium ' + (t.done ? 'line-through opacity-80' : '') + '">' + escapeHtml(t.text) + '</span>' +
+                '<button type="button" data-edit-task="' + escapeHtml(t.id) + '" data-week-id="' + escapeHtml(w.id) + '" class="px-1.5 py-0.5 rounded-md hover:bg-black/5 text-ink-muted hover:text-ink cursor-pointer shrink-0" title="Edit Task">✎</button>' +
+              '</div>'
+            );
+          }).join("");
+
+          groupedHtml.push(
+            '<div class="p-3 rounded-xl bg-paper-cream/55 border border-paper space-y-2">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-xs font-extrabold text-ink">' + escapeHtml(w.label) + '</span>' +
+                '<button type="button" data-jump-week="' + escapeHtml(w.id) + '" class="text-[11px] font-bold text-lavender-dark hover:underline cursor-pointer">Open Week →</button>' +
+              '</div>' +
+              '<div class="space-y-1.5">' + rows + '</div>' +
+            '</div>'
+          );
+        });
+
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        if (statsEl) statsEl.textContent = done + " of " + total + " tasks done (" + pct + "%)";
+        if (barEl) {
+          barEl.className = "progress-smooth h-full rounded-full " + def.barCls;
+          barEl.style.width = pct + "%";
+        }
+        if (listEl) {
+          listEl.innerHTML = groupedHtml.length > 0
+            ? groupedHtml.join("")
+            : '<div class="p-6 text-center rounded-xl bg-paper-cream/60 border border-paper text-xs text-ink-muted">No tasks match this filter yet.</div>';
+        }
+      }
+
+      // =========================================================================
+      // 6. EVENT DELEGATION & DRAG-AND-DROP
+      // =========================================================================
+      document.body.addEventListener("click", function (ev) {
+        const target = ev.target;
+        if (!target) return;
+
+        // Top View Switcher (Overview / Weekly Calendar / Notes & Journal)
+        const viewBtn = target.closest("[data-view]");
+        if (viewBtn) {
+          state.activeView = viewBtn.getAttribute("data-view") || "calendar";
+          saveState(false);
+          renderAll();
+          return;
+        }
+
+        // Sidebar Month Selector
+        const monthBtn = target.closest("[data-select-month]");
+        if (monthBtn) {
+          const mId = monthBtn.getAttribute("data-select-month");
+          const foundM = state.months.find(function (m) { return m.id === mId; });
+          if (foundM) {
+            state.activeMonthId = foundM.id;
+            if (foundM.weeks && foundM.weeks[0]) {
+              state.activeWeekId = foundM.weeks[0].id;
+            }
+            saveState(false);
+            renderAll();
+          }
+          return;
+        }
+
+        // Sidebar Week Selector
+        const weekBtn = target.closest("[data-select-week]");
+        if (weekBtn) {
+          const wId = weekBtn.getAttribute("data-select-week");
+          const entry = findWeekEntryById(wId);
+          if (entry) {
+            state.activeMonthId = entry.month.id;
+            state.activeWeekId = entry.week.id;
+            saveState(false);
+            renderAll();
+          }
+          return;
+        }
+
+        // Calendar Filter (All / Remaining)
+        const calFilterBtn = target.closest("[data-cal-filter]");
+        if (calFilterBtn) {
+          state.calendarFilter = calFilterBtn.getAttribute("data-cal-filter") === "open" ? "open" : "all";
+          saveState(false);
+          renderCalendar();
+          return;
+        }
+
+        // Mobile Day Pill Switcher
+        const mobDayBtn = target.closest("[data-mobile-day]");
+        if (mobDayBtn) {
+          state.mobileDayId = mobDayBtn.getAttribute("data-mobile-day") || "sun";
+          saveState(false);
+          renderCalendar();
+          return;
+        }
+
+        // Subject Progress Scope (All 6 Months / This Month)
+        const subjScopeBtn = target.closest("[data-subj-scope]");
+        if (subjScopeBtn) {
+          state.subjectScope = subjScopeBtn.getAttribute("data-subj-scope") === "month" ? "month" : "all";
+          saveState(false);
+          renderSubjectProgress();
+          return;
+        }
+
+        // Delete Whole Subject Button (on Subject Card)
+        const delSubjBtn = target.closest("[data-delete-subject]");
+        if (delSubjBtn) {
+          ev.stopPropagation();
+          openDeleteSubjectModal(delSubjBtn.getAttribute("data-delete-subject"));
+          return;
+        }
+
+        // Open Subject Tasks Modal (Click on Subject Card)
+        const openSubjCard = target.closest("[data-open-subject]");
+        if (openSubjCard) {
+          activeSubjectModalId = openSubjCard.getAttribute("data-open-subject");
+          subjectModalFilter = "all";
+          renderSubjectTasksModal();
+          openModal("subject-tasks-modal");
+          return;
+        }
+
+        // Subject Tasks Modal Filter (All / Remaining / Done)
+        const subjModalFilterBtn = target.closest("[data-subj-modal-filter]");
+        if (subjModalFilterBtn) {
+          subjectModalFilter = subjModalFilterBtn.getAttribute("data-subj-modal-filter") || "all";
+          renderSubjectTasksModal();
+          return;
+        }
+
+        // Jump to Week on Calendar (from Overview card or Subject modal)
+        const jumpWeekBtn = target.closest("[data-jump-week]");
+        if (jumpWeekBtn) {
+          const wId = jumpWeekBtn.getAttribute("data-jump-week");
+          const entry = findWeekEntryById(wId);
+          if (entry) {
+            state.activeMonthId = entry.month.id;
+            state.activeWeekId = entry.week.id;
+            state.activeView = "calendar";
+            activeSubjectModalId = null;
+            closeModal("subject-tasks-modal");
+            saveState(false);
+            renderAll();
+          }
+          return;
+        }
+
+        // Edit Task
+        const editTaskBtn = target.closest("[data-edit-task]");
+        if (editTaskBtn) {
+          ev.stopPropagation();
+          openEditTaskModal(editTaskBtn.getAttribute("data-week-id"), editTaskBtn.getAttribute("data-edit-task"));
+          return;
+        }
+
+        // Add Weekly Goal
+        const addGoalBtn = target.closest("[data-add-goal-week]");
+        if (addGoalBtn) {
+          openAddGoalModal(addGoalBtn.getAttribute("data-add-goal-week"));
+          return;
+        }
+
+        // Edit Weekly Goal
+        const editGoalBtn = target.closest("[data-edit-goal]");
+        if (editGoalBtn) {
+          openEditGoalModal(editGoalBtn.getAttribute("data-week-id"), editGoalBtn.getAttribute("data-edit-goal"));
+          return;
+        }
+
+        // Task Modal Multi-Day Toggle
+        const formDayBtn = target.closest("[data-toggle-form-day]");
+        if (formDayBtn) {
+          const dId = formDayBtn.getAttribute("data-toggle-form-day");
+          const idx = selectedTaskDays.indexOf(dId);
+          if (idx === -1) {
+            selectedTaskDays.push(dId);
+          } else if (selectedTaskDays.length > 1) {
+            selectedTaskDays.splice(idx, 1);
+          }
+          renderTaskDayPills();
+          return;
+        }
+
+        // Task Modal Day Presets
+        const presetBtn = target.closest("[data-day-preset]");
+        if (presetBtn) {
+          const p = presetBtn.getAttribute("data-day-preset");
+          if (p === "all") selectedTaskDays = DAYS.map(function (d) { return d.id; });
+          else if (p === "workdays") selectedTaskDays = ["mon", "tue", "wed", "thu"];
+          else if (p === "weekend") selectedTaskDays = ["fri", "sat", "sun"];
+          renderTaskDayPills();
+        }
+      });
+
+      // Checkboxes (Tasks & Custom Goals)
+      document.body.addEventListener("change", function (ev) {
+        const target = ev.target;
+        if (!target) return;
+
+        if (target.hasAttribute("data-toggle-task")) {
+          const taskId = target.getAttribute("data-toggle-task");
+          const weekId = target.getAttribute("data-week-id");
+          const wk = findWeekById(weekId) || getActiveWeek();
+          const t = (wk.tasks || []).find(function (item) { return item.id === taskId; });
+          if (t) {
+            pushUndoSnapshot();
+            t.done = Boolean(target.checked);
+            saveState(false);
+            renderAll();
+          }
+          return;
+        }
+
+        if (target.hasAttribute("data-toggle-goal")) {
+          const goalId = target.getAttribute("data-toggle-goal");
+          const weekId = target.getAttribute("data-week-id");
+          const wk = findWeekById(weekId) || getActiveWeek();
+          const g = (wk.customGoals || []).find(function (item) { return item.id === goalId; });
+          if (g) {
+            pushUndoSnapshot();
+            g.done = Boolean(target.checked);
+            saveState(false);
+            renderAll();
+          }
+        }
+      });
+
+      // Calendar Month & Week Dropdowns
+      const calMonthSelect = document.getElementById("cal-month-select");
+      if (calMonthSelect) {
+        calMonthSelect.addEventListener("change", function () {
+          const foundM = state.months.find(function (m) { return m.id === calMonthSelect.value; });
+          if (foundM) {
+            state.activeMonthId = foundM.id;
+            if (foundM.weeks && foundM.weeks[0]) {
+              state.activeWeekId = foundM.weeks[0].id;
+            }
+            saveState(false);
+            renderAll();
+          }
+        });
+      }
+
+      const calWeekSelect = document.getElementById("cal-week-select");
+      if (calWeekSelect) {
+        calWeekSelect.addEventListener("change", function () {
+          const entry = findWeekEntryById(calWeekSelect.value);
+          if (entry) {
+            state.activeMonthId = entry.month.id;
+            state.activeWeekId = entry.week.id;
+            saveState(false);
+            renderAll();
+          }
+        });
+      }
+
+      // Restore Hidden Subjects
+      bindClick("btn-restore-subjects", function () {
+        pushUndoSnapshot();
+        state.hiddenSubjects = [];
+        saveState(true);
+        renderAll();
+        showToast("Restored all subjects to Progress by Subject");
+      });
+
+      // Subject Tasks Modal & Delete Whole Subject Modal Controls
+      bindClick("btn-close-subject-modal", function () {
+        activeSubjectModalId = null;
+        closeModal("subject-tasks-modal");
+      });
+      bindClick("btn-done-subject-modal", function () {
+        activeSubjectModalId = null;
+        closeModal("subject-tasks-modal");
+      });
+      bindClick("btn-delete-whole-subject", function () {
+        if (activeSubjectModalId) openDeleteSubjectModal(activeSubjectModalId);
+      });
+      bindClick("btn-close-delete-subject-modal", function () {
+        pendingDeleteSubjectId = null;
+        closeModal("delete-subject-modal");
+      });
+      bindClick("btn-cancel-delete-subject-modal", function () {
+        pendingDeleteSubjectId = null;
+        closeModal("delete-subject-modal");
+      });
+      bindClick("btn-confirm-delete-subject", confirmDeleteSubject);
+
+      // Add / Edit / Delete Task Modal
+      bindClick("btn-header-add-task", openAddTaskModal);
+      bindClick("btn-cal-add-task", openAddTaskModal);
+      bindClick("btn-close-task-modal", function () { closeModal("task-modal"); });
+      bindClick("btn-cancel-task-modal", function () { closeModal("task-modal"); });
+
+      const taskForm = document.getElementById("task-form");
+      if (taskForm) {
+        taskForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          const editId = document.getElementById("task-edit-id").value;
+          const editWeekId = document.getElementById("task-edit-week-id").value || getActiveWeek().id;
+          const phaseVal = document.getElementById("task-phase").value;
+          const accentVal = document.getElementById("task-accent").value;
+          const textVal = document.getElementById("task-text").value.trim();
+          if (!textVal) return;
+
+          pushUndoSnapshot();
+          if (editId) {
+            const wk = findWeekById(editWeekId) || getActiveWeek();
+            const t = (wk.tasks || []).find(function (item) { return item.id === editId; });
+            if (t) {
+              t.day = document.getElementById("task-day").value;
+              t.phase = phaseVal;
+              t.accent = accentVal;
+              t.text = textVal;
+            }
+            showToast("Task updated");
+          } else {
+            const repeatCount = Number(document.getElementById("task-repeat").value) || 1;
+            const targetWeeks = getTargetWeeksFrom(editWeekId, repeatCount);
+            const daysToUse = selectedTaskDays.length > 0 ? selectedTaskDays : ["mon"];
+            let added = 0;
+            targetWeeks.forEach(function (wk, wIdx) {
+              daysToUse.forEach(function (dId, dIdx) {
+                wk.tasks.push({
+                  id: wk.id + "-u-" + Date.now().toString(36) + "-" + wIdx + "-" + dIdx,
+                  day: dId,
+                  phase: phaseVal,
+                  accent: accentVal,
+                  text: textVal,
+                  done: false
+                });
+                added += 1;
+              });
+            });
+            showToast("Added " + added + " task" + (added === 1 ? "" : "s"));
+          }
+
+          saveState(true);
+          renderAll();
+          closeModal("task-modal");
+        });
+      }
+
+      // Delete Task (One vs. All Next Occurrences)
+      bindClick("btn-delete-task", function () {
+        const editId = document.getElementById("task-edit-id").value;
+        const editWeekId = document.getElementById("task-edit-week-id").value || getActiveWeek().id;
+        const wk = findWeekById(editWeekId);
+        if (!wk || !editId) return;
+        const t = (wk.tasks || []).find(function (item) { return item.id === editId; });
+        if (!t) return;
+
+        const normText = String(t.text || "").trim().toLowerCase();
+        const flat = getAllWeeksFlat();
+        const startWeekIdx = flat.findIndex(function (item) { return item.week.id === wk.id; });
+        const startDayRank = DAY_ORDER[t.day] != null ? DAY_ORDER[t.day] : 0;
+
+        let futureMatches = 0;
+        for (let i = Math.max(0, startWeekIdx); i < flat.length; i += 1) {
+          const scanWk = flat[i].week;
+          (scanWk.tasks || []).forEach(function (cand) {
+            if (!cand) return;
+            if (cand.id === t.id) {
+              futureMatches += 1;
+              return;
+            }
+            if (String(cand.text || "").trim().toLowerCase() !== normText) return;
+            const candRank = DAY_ORDER[cand.day] != null ? DAY_ORDER[cand.day] : 0;
+            if (i > startWeekIdx || (i === startWeekIdx && candRank >= startDayRank)) {
+              futureMatches += 1;
+            }
+          });
+        }
+
+        if (futureMatches > 1) {
+          pendingDeleteCtx = {
+            weekId: wk.id,
+            taskId: t.id,
+            text: t.text,
+            normText: normText,
+            startWeekIdx: startWeekIdx,
+            startDayRank: startDayRank
+          };
+          const nameEl = document.getElementById("delete-task-modal-name");
+          const countEl = document.getElementById("delete-all-next-count");
+          if (nameEl) nameEl.textContent = t.text;
+          if (countEl) countEl.textContent = futureMatches + " tasks";
+          closeModal("task-modal");
+          openModal("delete-task-modal");
+        } else {
+          pushUndoSnapshot();
+          wk.tasks = wk.tasks.filter(function (item) { return item.id !== t.id; });
+          saveState(true);
+          renderAll();
+          closeModal("task-modal");
+          showToast("Task deleted (Undo available)");
+        }
+      });
+
+      bindClick("btn-close-delete-task-modal", function () {
+        pendingDeleteCtx = null;
+        closeModal("delete-task-modal");
+      });
+      bindClick("btn-cancel-delete-task-modal", function () {
+        pendingDeleteCtx = null;
+        closeModal("delete-task-modal");
+      });
+
+      bindClick("btn-delete-one-task", function () {
+        if (!pendingDeleteCtx) return;
+        const wk = findWeekById(pendingDeleteCtx.weekId);
+        if (wk) {
+          pushUndoSnapshot();
+          wk.tasks = wk.tasks.filter(function (item) { return item.id !== pendingDeleteCtx.taskId; });
+          saveState(true);
+          renderAll();
+          showToast("Deleted 1 task (Undo available)");
+        }
+        pendingDeleteCtx = null;
+        closeModal("delete-task-modal");
+      });
+
+      bindClick("btn-delete-all-next-tasks", function () {
+        if (!pendingDeleteCtx) return;
+        const ctx = pendingDeleteCtx;
+        const flat = getAllWeeksFlat();
+        pushUndoSnapshot();
+        let removed = 0;
+        for (let i = Math.max(0, ctx.startWeekIdx); i < flat.length; i += 1) {
+          const scanWk = flat[i].week;
+          const before = scanWk.tasks.length;
+          scanWk.tasks = scanWk.tasks.filter(function (cand) {
+            if (!cand) return false;
+            if (cand.id === ctx.taskId) return false;
+            if (String(cand.text || "").trim().toLowerCase() !== ctx.normText) return true;
+            const candRank = DAY_ORDER[cand.day] != null ? DAY_ORDER[cand.day] : 0;
+            if (i > ctx.startWeekIdx || (i === ctx.startWeekIdx && candRank >= ctx.startDayRank)) {
+              return false;
+            }
+            return true;
+          });
+          removed += (before - scanWk.tasks.length);
+        }
+        pendingDeleteCtx = null;
+        saveState(true);
+        renderAll();
+        closeModal("delete-task-modal");
+        showToast("Deleted " + removed + " recurring task" + (removed === 1 ? "" : "s") + " (Undo available)");
+      });
+
+      // Add / Edit / Delete Weekly Goal Modal
+      bindClick("btn-close-goal-modal", function () { closeModal("goal-modal"); });
+      bindClick("btn-cancel-goal-modal", function () { closeModal("goal-modal"); });
+
+      const goalForm = document.getElementById("goal-form");
+      if (goalForm) {
+        goalForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          const weekId = document.getElementById("goal-week-id").value || getActiveWeek().id;
+          const editId = document.getElementById("goal-edit-id").value;
+          const tagVal = document.getElementById("goal-tag").value || "HABIT";
+          const textVal = document.getElementById("goal-text").value.trim();
+          if (!textVal) return;
+
+          pushUndoSnapshot();
+          if (editId) {
+            const wk = findWeekById(weekId) || getActiveWeek();
+            const g = (wk.customGoals || []).find(function (item) { return item.id === editId; });
+            if (g) {
+              g.tag = tagVal;
+              g.text = textVal;
+            }
+            showToast("Goal updated");
+          } else {
+            const repeatCount = Number(document.getElementById("goal-repeat").value) || 1;
+            const targetWeeks = getTargetWeeksFrom(weekId, repeatCount);
+            targetWeeks.forEach(function (wk, idx) {
+              if (!Array.isArray(wk.customGoals)) wk.customGoals = [];
+              wk.customGoals.push({
+                id: wk.id + "-cg-" + Date.now().toString(36) + "-" + idx,
+                tag: tagVal,
+                text: textVal,
+                done: false
+              });
+            });
+            showToast("Added goal across " + targetWeeks.length + " week" + (targetWeeks.length === 1 ? "" : "s"));
+          }
+
+          saveState(true);
+          renderAll();
+          closeModal("goal-modal");
+        });
+      }
+
+      bindClick("btn-delete-goal", function () {
+        const weekId = document.getElementById("goal-week-id").value || getActiveWeek().id;
+        const editId = document.getElementById("goal-edit-id").value;
+        const wk = findWeekById(weekId);
+        if (!wk || !editId) return;
+        pushUndoSnapshot();
+        wk.customGoals = (wk.customGoals || []).filter(function (g) { return g.id !== editId; });
+        saveState(true);
+        renderAll();
+        closeModal("goal-modal");
+        showToast("Goal deleted (Undo available)");
+      });
+
+      // Drag-and-Drop Tasks Across Days & Phases
+      document.addEventListener("dragstart", function (ev) {
+        const card = ev.target && ev.target.closest ? ev.target.closest(".task-card[data-task-card]") : null;
+        if (!card) return;
+        dragState = {
+          taskId: card.getAttribute("data-task-card"),
+          weekId: card.getAttribute("data-week-id")
+        };
+        card.classList.add("dragging");
+        if (ev.dataTransfer) {
+          ev.dataTransfer.effectAllowed = "move";
+          ev.dataTransfer.setData("text/plain", dragState.taskId);
+        }
+      });
+
+      document.addEventListener("dragover", function (ev) {
+        if (!dragState) return;
+        const cell = ev.target && ev.target.closest ? ev.target.closest(".drop-cell[data-drop-day], .day-pill[data-drop-day]") : null;
+        if (!cell) return;
+        ev.preventDefault();
+        if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+        cell.classList.add("drop-active");
+      });
+
+      document.addEventListener("dragleave", function (ev) {
+        const cell = ev.target && ev.target.closest ? ev.target.closest(".drop-cell[data-drop-day], .day-pill[data-drop-day]") : null;
+        if (cell) cell.classList.remove("drop-active");
+      });
+
+      document.addEventListener("drop", function (ev) {
+        if (!dragState) return;
+        const cell = ev.target && ev.target.closest ? ev.target.closest(".drop-cell[data-drop-day], .day-pill[data-drop-day]") : null;
+        if (!cell) return;
+        ev.preventDefault();
+        cell.classList.remove("drop-active");
+
+        const targetDay = cell.getAttribute("data-drop-day");
+        const targetPhase = cell.getAttribute("data-drop-phase");
+        const wk = findWeekById(dragState.weekId) || getActiveWeek();
+        const t = (wk.tasks || []).find(function (item) { return item.id === dragState.taskId; });
+        if (t && targetDay) {
+          const changed = t.day !== targetDay || (targetPhase && t.phase !== targetPhase);
+          if (changed) {
+            pushUndoSnapshot();
+            t.day = targetDay;
+            if (targetPhase) t.phase = targetPhase;
+            saveState(false);
+            renderAll();
+          }
+        }
+        dragState = null;
+      });
+
+      document.addEventListener("dragend", function () {
+        dragState = null;
+        document.querySelectorAll(".task-card.dragging").forEach(function (el) { el.classList.remove("dragging"); });
+        document.querySelectorAll(".drop-active").forEach(function (el) { el.classList.remove("drop-active"); });
+      });
+
+      // Bulk Import Pack
+      bindClick("btn-sidebar-bulk-add", function () { openModal("import-pack-modal"); });
+      bindClick("btn-cal-bulk-add", function () { openModal("import-pack-modal"); });
+      bindClick("btn-footer-import-pack", function () { openModal("import-pack-modal"); });
+      bindClick("btn-close-import-pack", function () { closeModal("import-pack-modal"); });
+      bindClick("btn-cancel-import-pack", function () { closeModal("import-pack-modal"); });
+
+      bindClick("btn-sidebar-sync-exercises", sync12WeekExercisesIntoCalendar);
+      bindClick("btn-cal-sync-exercises", sync12WeekExercisesIntoCalendar);
+      bindClick("btn-modal-sync-exercises", function () {
+        closeModal("import-pack-modal");
+        sync12WeekExercisesIntoCalendar();
+      });
+
+      bindClick("btn-sidebar-sync-hair", syncHairRemovalPlan);
+      bindClick("btn-cal-sync-hair", syncHairRemovalPlan);
+
+      bindClick("btn-insert-pack-example", function () {
+        const ta = document.getElementById("import-pack-textarea");
+        if (ta) {
+          ta.value =
+            "goal | FOOD | Whole foods & high protein daily (no chips/cookies)\n" +
+            "workdays | p1 | overcast | Pack whole-food lunch for SFL4\n" +
+            "fri | p3 | overcast | Yes To Fitness (8:30 AM)\n" +
+            "sat | p3 | overcast | Yes To Fitness (10:00 AM)";
+        }
+      });
+
+      bindClick("btn-confirm-import-pack", function () {
+        const ta = document.getElementById("import-pack-textarea");
+        const repeatSel = document.getElementById("import-pack-repeat");
+        const raw = ta ? ta.value.trim() : "";
+        if (!raw) return;
+
+        const repeatCount = repeatSel ? Number(repeatSel.value) || 1 : 1;
+        const targetWeeks = getTargetWeeksFrom(getActiveWeek().id, repeatCount);
+        const lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        let added = 0;
+
+        pushUndoSnapshot();
+        lines.forEach(function (line, lIdx) {
+          const parts = line.split("|").map(function (p) { return p.trim(); });
+          if (parts.length >= 3 && parts[0].toLowerCase() === "goal") {
+            const tag = parts[1].toUpperCase() || "HABIT";
+            const text = parts.slice(2).join(" | ");
+            targetWeeks.forEach(function (wk, wIdx) {
+              if (!Array.isArray(wk.customGoals)) wk.customGoals = [];
+              wk.customGoals.push({
+                id: wk.id + "-pg-" + Date.now().toString(36) + "-" + lIdx + "-" + wIdx,
+                tag: tag,
+                text: text,
+                done: false
+              });
+              added += 1;
+            });
+          } else if (parts.length >= 4) {
+            const days = expandDayToken(parts[0]);
+            const phase = ["p1", "p2", "p3", "p4", "p5"].indexOf(parts[1].toLowerCase()) !== -1 ? parts[1].toLowerCase() : "p3";
+            const accent = ["dusty", "lavender", "overcast"].indexOf(parts[2].toLowerCase()) !== -1 ? parts[2].toLowerCase() : "dusty";
+            const text = parts.slice(3).join(" | ");
+            targetWeeks.forEach(function (wk, wIdx) {
+              days.forEach(function (dId, dIdx) {
+                wk.tasks.push({
+                  id: wk.id + "-pt-" + Date.now().toString(36) + "-" + lIdx + "-" + wIdx + "-" + dIdx,
+                  day: dId,
+                  phase: phase,
+                  accent: accent,
+                  text: text,
+                  done: false
+                });
+                added += 1;
+              });
+            });
+          }
+        });
+
+        saveState(true);
+        renderAll();
+        if (ta) ta.value = "";
+        closeModal("import-pack-modal");
+        showToast("Imported " + added + " item" + (added === 1 ? "" : "s") + " across " + targetWeeks.length + " week" + (targetWeeks.length === 1 ? "" : "s"));
+      });
+
+      // Notes auto-save
+      ["wins", "fitness", "blockers"].forEach(function (field) {
+        const el = document.getElementById("note-" + field);
+        if (el) {
+          el.addEventListener("input", function () {
+            const w = getActiveWeek();
+            if (!w.notes) w.notes = { wins: "", fitness: "", blockers: "" };
+            w.notes[field] = el.value;
+            const statusEl = document.getElementById("notes-status");
+            if (statusEl) statusEl.textContent = "Saving...";
+            saveState(false);
+          });
+        }
+      });
+
+      // Reset Modal
+      bindClick("btn-open-reset", function () { openModal("reset-modal"); });
+      bindClick("btn-cancel-reset", function () { closeModal("reset-modal"); });
+      bindClick("btn-confirm-reset", function () {
+        pushUndoSnapshot();
+        state = createDefaultState();
+        saveState(true);
+        renderAll();
+        closeModal("reset-modal");
+        showToast("Atlas reset to fresh 6-month schedule");
+      });
+
+      // Cloud Sync Modal
+      bindClick("btn-open-cloud-sync", function () {
+        const roomInp = document.getElementById("input-sync-room");
+        if (roomInp) roomInp.value = syncRoomId;
+        openModal("cloud-sync-modal");
+      });
+      bindClick("btn-close-cloud-sync", function () { closeModal("cloud-sync-modal"); });
+      bindClick("btn-done-cloud-sync", function () { closeModal("cloud-sync-modal"); });
+      bindClick("btn-save-sync-room", function () {
+        const roomInp = document.getElementById("input-sync-room");
+        const nextRoom = (roomInp ? roomInp.value : "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+        if (!nextRoom) return;
+        syncRoomId = nextRoom;
+        try { localStorage.setItem(LOCAL_ROOM_KEY, syncRoomId); } catch (e) {}
+        subscribeToSyncRoom();
+        showToast("Switched to room: " + syncRoomId);
+      });
+      bindClick("btn-force-cloud-push", function () {
+        if (!currentUser || !db) {
+          initCloudSync();
+        } else {
+          writeStateToCloudNow();
+        }
+      });
+
+      // Export & Import JSON
+      bindClick("btn-export-json", function () {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "six-month-goal-atlas-backup.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("JSON backup exported");
+      });
+
+      const inputImportJson = document.getElementById("input-import-json");
+      if (inputImportJson) {
+        inputImportJson.addEventListener("change", function (ev) {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (loadEv) {
+            try {
+              const parsed = JSON.parse(loadEv.target.result);
+              if (parsed && Array.isArray(parsed.months)) {
+                pushUndoSnapshot();
+                state = normalizeLoadedState(parsed);
+                saveState(true);
+                renderAll();
+                showToast("JSON backup imported");
+              } else {
+                showToast("Invalid Atlas JSON file");
+              }
+            } catch (err) {
+              showToast("Failed to parse JSON file");
+            }
+          };
+          reader.readAsText(file);
+          ev.target.value = "";
+        });
+      }
+
+      // Undo Action + Ctrl/Cmd+Z Shortcut
+      function performUndo() {
+        if (undoStack.length === 0) return;
+        try {
+          const prev = undoStack.pop();
+          state = normalizeLoadedState(JSON.parse(prev));
+          saveState(false);
+          renderAll();
+          showToast("Undid last change");
+        } catch (e) {}
+      }
+
+      bindClick("btn-undo", performUndo);
+      document.addEventListener("keydown", function (ev) {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
+          const tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : "";
+          if (tag === "input" || tag === "textarea") return;
+          ev.preventDefault();
+          performUndo();
+        }
+      });
+
+      // Boot App
+      window.addEventListener("load", function () {
+        renderAll();
+        initCloudSync();
+      });
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
