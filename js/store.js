@@ -30,6 +30,7 @@ export const store = {
   state: null,
   undoStack: [],
   selectedTaskDays: ["sun"],
+  taskScheduleMode: "weekly",
   activeSubjectModalId: null,
   subjectModalFilter: "all",
   pendingDeleteTaskCtx: null,
