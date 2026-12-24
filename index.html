@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>6-Month Goal Atlas • Study, Fitness &amp; Habit Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            ink: { DEFAULT: '#23272F', muted: '#5A6270' },
+            dusty: { DEFAULT: '#96858F', dark: '#7A6873', light: '#F3EFF1' },
+            lavender: { DEFAULT: '#6D7993', dark: '#525D75', light: '#EEF1F6' },
+            overcast: { DEFAULT: '#9099A2', dark: '#6E7780', light: '#F1F3F5' },
+            paper: { DEFAULT: '#D5D5D5', cream: '#F7F6F4', parchment: '#EFECE6', tint: '#EAE7E1' },
+            done: { bg: '#E3F1E7', border: '#6FA380', text: '#1F4E33', accent: '#2D7A50' }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="min-h-screen pb-14">
+
+  <!-- Toast Notification Host -->
+  <div id="toast-host" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-paper shadow-2xs">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-dusty text-white flex items-center justify-center font-extrabold text-sm shadow-2xs shrink-0">
+          6M
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">6-Month Goal Atlas</h1>
+            <span id="header-progress-pill" class="px-2.5 py-0.5 rounded-full bg-done-bg border border-done-border text-done-text text-[11px] font-bold">
+              0/0 (0%)
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-xs text-ink-muted truncate mt-0.5">
+            December 2026 • W3 • Dec 20–26
+          </p>
+        </div>
+      </div>
+
+      <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper self-start lg:self-auto" role="tablist">
+        <button type="button" data-view="overview" class="view-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Overview</button>
+        <button type="button" data-view="calendar" class="view-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Weekly Calendar</button>
+        <button type="button" data-view="notes" class="view-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Notes &amp; Journal</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-open-cloud-sync" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink flex items-center gap-1.5 transition cursor-pointer">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-overcast"></span>
+          <span id="cloud-status-label">Local Mode</span>
+        </button>
+        <button type="button" id="btn-undo" disabled class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint disabled:opacity-45 disabled:pointer-events-none border border-paper text-xs font-bold text-ink transition cursor-pointer" title="Undo (Ctrl+Z)">
+          ↶ Undo
+        </button>
+        <button type="button" id="btn-header-add-task" class="px-3.5 py-1.5 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+          + Task
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5">
+    <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT SIDEBAR -->
+      <aside id="left-sidebar" class="lg:col-span-3 space-y-4">
+        <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">6-Month Timeline</span>
+              <h2 class="text-sm font-extrabold text-ink">Months &amp; Weeks</h2>
+            </div>
+            <span id="sidebar-overall-pct" class="px-2 py-0.5 rounded-full bg-done-bg border border-done-border text-done-text text-[11px] font-extrabold">0%</span>
+          </div>
+          <div id="sidebar-months-grid" class="grid grid-cols-2 gap-1.5"></div>
+          <div class="pt-2 border-t border-paper space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-bold text-ink-muted">
+              <span id="sidebar-active-month-label">December 2026</span>
+              <div class="flex items-center gap-1">
+                <button type="button" id="btn-sidebar-add-week" class="px-2 py-0.5 rounded-md bg-paper-cream hover:bg-lavender hover:text-white border border-paper text-[10px] font-bold text-ink transition cursor-pointer">+ Week</button>
+                <button type="button" id="btn-sidebar-add-month" class="px-2 py-0.5 rounded-md bg-paper-cream hover:bg-dusty hover:text-white border border-paper text-[10px] font-bold text-ink transition cursor-pointer">+ Month</button>
+              </div>
+            </div>
+            <div id="sidebar-weeks-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-lavender-dark">Fast Bulk Tools</span>
+            <span class="px-2 py-0.5 rounded-md bg-lavender-light text-lavender-dark text-[10px] font-bold">Multi-Week</span>
+          </div>
+          <p class="text-xs text-ink-muted leading-relaxed">
+            Add repeating tasks or goals across 2, 4, 12, or all weeks at once—or sync your progressive routines.
+          </p>
+          <div class="space-y-2">
+            <button type="button" id="btn-sidebar-bulk-add" class="w-full px-3 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">⚡ Bulk Add Goals &amp; Tasks</button>
+            <button type="button" id="btn-sidebar-sync-exercises" class="w-full px-3 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">↻ Sync 12-Week Exercises</button>
+            <button type="button" id="btn-sidebar-sync-hair" class="w-full px-3 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-ink text-xs font-bold transition cursor-pointer">↻ Sync Hair Removal (W3 Start)</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT MAIN CONTENT AREA -->
+      <div id="main-content-col" class="lg:col-span-9 space-y-5">
+
+        <!-- VIEW 1: OVERVIEW -->
+        <section id="view-overview" class="space-y-5 hidden">
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lavender-dark">Active Month Focus</span>
+                <h2 id="overview-month-heading" class="text-base sm:text-lg font-extrabold text-ink">December 2026 • Year-End Foundation</h2>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button type="button" id="btn-overview-add-week" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-lavender hover:text-white border border-paper text-xs font-bold text-ink transition cursor-pointer">+ Week</button>
+                <button type="button" id="btn-overview-add-month" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-dusty hover:text-white border border-paper text-xs font-bold text-ink transition cursor-pointer">+ Month</button>
+                <span id="overview-month-stats" class="px-3 py-1 rounded-full bg-done-bg border border-done-border text-done-text text-xs font-bold">0 / 0 tasks done (0%)</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-paper-cream rounded-full overflow-hidden border border-paper">
+              <div id="overview-month-bar" class="progress-smooth h-full bg-done-accent rounded-full" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-dusty-dark">All-Track Progress Meter</span>
+                <h3 class="text-base font-extrabold text-ink">Progress by Subject &amp; Projects</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button type="button" id="btn-open-new-project" class="px-3 py-1.5 rounded-xl bg-done-accent hover:bg-done-text text-white text-xs font-bold shadow-2xs transition cursor-pointer">+ New Project</button>
+                <button type="button" id="btn-restore-subjects" class="hidden px-2.5 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink-muted hover:text-ink transition cursor-pointer">↺ Restore Hidden Subjects</button>
+                <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper">
+                  <button type="button" data-subj-scope="all" class="subj-scope-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">All 6 Months</button>
+                  <button type="button" data-subj-scope="month" class="subj-scope-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">This Month</button>
+                </div>
+              </div>
+            </div>
+            <div id="subject-progress-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lavender-dark">Monthly Goal Breakdown</span>
+                <h3 id="weekly-goals-section-title" class="text-base font-extrabold text-ink">Weekly Goals for Every Week</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button type="button" id="btn-sync-weekly-goals" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-lavender hover:text-white border border-paper text-xs font-bold text-ink transition cursor-pointer">↻ Fill Core Goals</button>
+                <span class="text-xs text-ink-muted">Click <strong>+ Goal</strong> on any week to add more</span>
+              </div>
+            </div>
+            <div id="weekly-goals-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-footer-import-pack" class="px-3.5 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">+ Import Pack</button>
+              <button type="button" id="btn-export-json" class="px-3 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer">Export JSON</button>
+              <label class="px-3 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer">
+                Import JSON
+                <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+            <button type="button" id="btn-open-reset" class="px-3 py-2 rounded-xl bg-white hover:bg-dusty-light text-dusty-dark border border-paper text-xs font-bold transition cursor-pointer">Reset Atlas</button>
+          </div>
+        </section>
+
+        <!-- VIEW 2: FULL-WIDTH WEEKLY CALENDAR -->
+        <section id="view-calendar" class="space-y-4">
+          <div class="bg-white border border-paper rounded-2xl p-4 shadow-2xs space-y-3">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5">
+                  <label for="cal-month-select" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Month:</label>
+                  <select id="cal-month-select" class="bg-paper-cream border border-paper rounded-xl px-3 py-1.5 text-xs font-extrabold text-ink focus:outline-none focus:border-lavender cursor-pointer"></select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <label for="cal-week-select" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Week:</label>
+                  <select id="cal-week-select" class="bg-paper-cream border border-paper rounded-xl px-3 py-1.5 text-xs font-extrabold text-ink focus:outline-none focus:border-lavender cursor-pointer"></select>
+                  <button type="button" id="btn-cal-add-week" class="px-2.5 py-1.5 rounded-xl bg-paper-cream hover:bg-lavender hover:text-white border border-paper text-xs font-bold text-ink transition cursor-pointer">+ Week</button>
+                  <button type="button" id="btn-cal-add-month" class="px-2.5 py-1.5 rounded-xl bg-paper-cream hover:bg-dusty hover:text-white border border-paper text-xs font-bold text-ink transition cursor-pointer">+ Month</button>
+                </div>
+                <span class="hidden sm:inline-block text-[11px] font-semibold text-ink-muted ml-1">• Drag <span class="font-bold">⋮⋮</span> to move • Click <span class="font-bold">+</span> or <span class="font-bold">✕</span> on any day</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper">
+                  <button type="button" data-cal-filter="all" class="cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">All</button>
+                  <button type="button" data-cal-filter="open" class="cal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">Remaining</button>
+                </div>
+                <button type="button" id="btn-cal-bulk-add" class="px-3 py-1.5 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">⚡ Bulk Add</button>
+                <button type="button" id="btn-cal-sync-exercises" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer">↻ Sync 12-Week Exercises</button>
+                <button type="button" id="btn-cal-sync-hair" class="px-3 py-1.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer">↻ Sync Hair Removal</button>
+                <button type="button" id="btn-cal-add-task" class="px-3 py-1.5 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">+ Add Task</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pt-1 border-t border-paper/80">
+              <div class="flex items-center justify-between text-xs">
+                <span id="cal-week-stats" class="font-bold text-ink">0 of 0 tasks completed</span>
+                <span id="cal-week-pct" class="font-extrabold text-done-accent">0%</span>
+              </div>
+              <div class="w-full h-2 bg-paper-cream rounded-full overflow-hidden border border-paper">
+                <div id="cal-week-bar" class="progress-smooth h-full bg-done-accent rounded-full" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:hidden space-y-3">
+            <div id="mobile-day-pills" class="grid grid-cols-7 gap-1.5"></div>
+            <div id="mobile-day-phases" class="space-y-3"></div>
+          </div>
+
+          <div class="hidden md:block bg-white border border-paper rounded-2xl shadow-2xs overflow-hidden">
+            <div class="cal-scroll overflow-x-auto">
+              <table class="w-full min-w-[1040px] border-collapse table-fixed">
+                <thead>
+                  <tr id="cal-thead-row" class="bg-paper-parchment border-b border-paper"></tr>
+                </thead>
+                <tbody id="cal-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: NOTES & JOURNAL -->
+        <section id="view-notes" class="space-y-4 hidden">
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-paper pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lavender-dark">Actionable Notes &amp; Obstacles</span>
+                <h2 id="notes-cards-heading" class="text-base sm:text-lg font-extrabold text-ink">Action Cards &amp; Resolution Tracker</h2>
+              </div>
+              <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper self-start sm:self-auto">
+                <button type="button" data-note-filter="open" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">Open</button>
+                <button type="button" data-note-filter="resolved" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">Resolved</button>
+                <button type="button" data-note-filter="all" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">All</button>
+              </div>
+            </div>
+
+            <form id="note-card-form" class="p-3.5 rounded-xl bg-paper-cream/70 border border-paper space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input id="note-card-title" type="text" required placeholder="Note or obstacle title (e.g., AWS 16-lesson backlog)" class="sm:col-span-2 bg-white border border-paper rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-ink focus:outline-none focus:border-lavender" />
+                <select id="note-card-tag" class="bg-white border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-lavender">
+                  <option value="Obstacle">Obstacle</option>
+                  <option value="Study Note">Study Note</option>
+                  <option value="Habit Fix">Habit Fix</option>
+                  <option value="Idea">Idea</option>
+                </select>
+              </div>
+              <div>
+                <label for="note-card-steps" class="block text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1">Action Steps to Resolve (one step per line)</label>
+                <textarea id="note-card-steps" rows="3" required placeholder="Step 1: Finish 12 AWS backlog lessons Sunday&#10;Step 2: Finish final 4 backlog lessons Monday&#10;Step 3: Review flashcards for 10m" class="w-full bg-white border border-paper rounded-xl p-2.5 text-xs text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-ink-muted">Saves directly to this week &amp; syncs to cloud</span>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">+ Save Action Card</button>
+              </div>
+            </form>
+
+            <div id="note-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="bg-white border border-paper rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-paper pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-dusty-dark">Weekly Reflection</span>
+                <h2 id="notes-week-heading" class="text-base sm:text-lg font-extrabold text-ink">Notes &amp; Journal</h2>
+              </div>
+              <span id="notes-status" class="px-2.5 py-1 rounded-full bg-done-bg border border-done-border text-done-text text-[11px] font-bold">Saved</span>
+            </div>
+            <div class="space-y-4">
+              <div>
+                <label for="note-wins" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">Weekly Wins &amp; Study Takeaways (AWS / Java / Fiqh)</label>
+                <textarea id="note-wins" rows="4" placeholder="What clicked this week?" class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+              </div>
+              <div>
+                <label for="note-fitness" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">Fitness, Core Endurance &amp; Whole-Food Log</label>
+                <textarea id="note-fitness" rows="4" placeholder="Track your workouts &amp; whole-food wins..." class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+              </div>
+              <div>
+                <label for="note-blockers" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">Obstacles, Fatigue &amp; Next-Week Adjustments</label>
+                <textarea id="note-blockers" rows="4" placeholder="Any schedule friction or adjustments..." class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-sm text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: ADD / EDIT TASK -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <h3 id="task-modal-title" class="text-base font-extrabold text-ink">Add Task</h3>
+        <button type="button" id="btn-close-task-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <form id="task-form" class="space-y-3.5">
+        <input type="hidden" id="task-edit-id" value="" />
+        <input type="hidden" id="task-edit-week-id" value="" />
+        <div id="task-single-day-wrap" class="hidden">
+          <label for="task-day" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Day</label>
+          <select id="task-day" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+            <option value="sun">Sunday</option><option value="mon">Monday</option><option value="tue">Tuesday</option>
+            <option value="wed">Wednesday</option><option value="thu">Thursday</option><option value="fri">Friday</option><option value="sat">Saturday</option>
+          </select>
+        </div>
+        <div id="task-multi-day-wrap" class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-ink-muted">Days</span>
+            <div class="flex items-center gap-1 text-[11px]">
+              <button type="button" data-day-preset="all" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper font-bold text-ink cursor-pointer">All</button>
+              <button type="button" data-day-preset="workdays" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper font-bold text-ink cursor-pointer">Mon–Thu</button>
+              <button type="button" data-day-preset="weekend" class="day-preset-btn px-2 py-0.5 rounded-md bg-paper-cream hover:bg-paper-tint border border-paper font-bold text-ink cursor-pointer">Fri–Sun</button>
+            </div>
+          </div>
+          <div id="task-day-pills" class="grid grid-cols-7 gap-1"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="task-phase" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Phase</label>
+            <select id="task-phase" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="p1">1. Start First (6:00 AM)</option>
+              <option value="p2">2. Pre-Study Review</option>
+              <option value="p3" selected>3. Main Focus</option>
+              <option value="p4">4. After Study / PM</option>
+              <option value="p5">5. Night (Pre-9:30 PM)</option>
+            </select>
+          </div>
+          <div>
+            <label for="task-accent" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Color Theme</label>
+            <select id="task-accent" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="dusty">Dusty (Core / Fiqh / Routine)</option>
+              <option value="lavender">Lavender (Study / Sleep)</option>
+              <option value="overcast">Overcast (Gym / Work / Home)</option>
+            </select>
+          </div>
+        </div>
+        <div id="task-repeat-wrap" class="space-y-2">
+          <label for="task-repeat" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Repeat Across Weeks (Duration)</label>
+          <div class="flex items-center gap-2">
+            <select id="task-repeat" class="flex-1 bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink cursor-pointer">
+              <option value="1">1 week (this week only)</option>
+              <option value="2">2 weeks</option>
+              <option value="3">3 weeks</option>
+              <option value="4">4 weeks (1 month)</option>
+              <option value="6">6 weeks</option>
+              <option value="8">8 weeks (2 months)</option>
+              <option value="12">12 weeks (3 months)</option>
+              <option value="custom">Custom # of weeks...</option>
+              <option value="99">All remaining weeks (Auto-sync future)</option>
+            </select>
+            <input id="task-repeat-custom" type="number" min="1" max="52" value="2" class="hidden w-20 bg-paper-cream border border-paper rounded-xl px-2.5 py-2 text-xs font-bold text-ink text-center focus:outline-none focus:border-lavender" />
+          </div>
+        </div>
+        <div id="task-project-wrap" class="p-3 rounded-xl bg-paper-cream/75 border border-paper space-y-2">
+          <label for="task-project-select" class="block text-xs font-bold uppercase tracking-wider text-ink-muted">Attach to Project (Optional)</label>
+          <select id="task-project-select" class="w-full bg-white border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink cursor-pointer focus:outline-none focus:border-lavender">
+            <option value="">None (Regular calendar task)</option>
+            <option value="__new__">+ Create a new Project card for this task...</option>
+          </select>
+          <div id="task-new-project-fields" class="hidden space-y-2 pt-1">
+            <input id="task-new-proj-title" type="text" placeholder="New Project Name (leave blank to use Task Name)" class="w-full bg-white border border-paper rounded-lg px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:border-lavender" />
+            <input id="task-new-proj-reward" type="text" placeholder="Reward when 100% done (e.g., Favorite Restaurant)" class="w-full bg-white border border-paper rounded-lg px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:border-lavender" />
+          </div>
+        </div>
+        <div id="task-edit-future-wrap" class="hidden p-2.5 rounded-xl bg-paper-cream border border-paper">
+          <label class="flex items-center gap-2 text-xs font-bold text-ink cursor-pointer">
+            <input type="checkbox" id="task-edit-future" class="w-4 h-4 rounded accent-[#6D7993] cursor-pointer" />
+            <span>Also update matching tasks in all future weeks</span>
+          </label>
+        </div>
+        <div>
+          <label for="task-text" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Task Name</label>
+          <input id="task-text" type="text" required placeholder="e.g., Yes To Fitness (8:30 AM)" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-lavender" />
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-paper">
+          <button type="button" id="btn-delete-task" class="hidden px-3 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">Delete</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-task-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DELETE RECURRING TASK -->
+  <div id="delete-task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Delete Recurring Task?</h3>
+          <p id="delete-task-modal-name" class="text-xs text-ink-muted mt-0.5 truncate max-w-[300px]"></p>
+        </div>
+        <button type="button" id="btn-close-delete-task-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs sm:text-sm text-ink-muted leading-relaxed">This task appears in other days or weeks. Choose what to delete:</p>
+      <div class="space-y-2 pt-1">
+        <button type="button" id="btn-delete-one-task" class="w-full px-4 py-2.5 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink transition cursor-pointer text-left flex items-center justify-between">
+          <span>Delete only this task</span><span class="text-[11px] text-ink-muted">1 task</span>
+        </button>
+        <button type="button" id="btn-delete-all-next-tasks" class="w-full px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-900 hover:text-white border border-amber-200 text-xs font-bold transition cursor-pointer text-left flex items-center justify-between">
+          <span>Delete this &amp; all future occurrences</span><span id="delete-all-next-count" class="text-[11px] font-extrabold">0 tasks</span>
+        </button>
+        <button type="button" id="btn-delete-all-recurring-tasks" class="w-full px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer text-left flex items-center justify-between">
+          <span>Delete ALL recurring occurrences (past &amp; future)</span><span id="delete-all-recurring-count" class="text-[11px] font-extrabold">0 tasks</span>
+        </button>
+      </div>
+      <div class="flex items-center justify-end pt-2 border-t border-paper">
+        <button type="button" id="btn-cancel-delete-task-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT WEEKLY GOAL -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <h3 id="goal-modal-title" class="text-base font-extrabold text-ink">Add Weekly Goal</h3>
+        <button type="button" id="btn-close-goal-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <form id="goal-form" class="space-y-3.5">
+        <input type="hidden" id="goal-week-id" value="" />
+        <input type="hidden" id="goal-edit-id" value="" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="goal-tag" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Category Tag</label>
+            <select id="goal-tag" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="FITNESS">FITNESS</option><option value="FOOD">FOOD</option><option value="AWS">AWS</option>
+              <option value="JAVA">JAVA</option><option value="FIQH">FIQH</option><option value="HABIT">HABIT</option>
+            </select>
+          </div>
+          <div id="goal-repeat-wrap">
+            <label for="goal-repeat" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Repeat Weeks</label>
+            <select id="goal-repeat" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-bold text-ink">
+              <option value="1">1 week</option><option value="4">Next 4 weeks</option><option value="12">Next 12 weeks</option><option value="99">All remaining</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="goal-text" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Goal Description</label>
+          <input id="goal-text" type="text" required placeholder="e.g., Whole foods &amp; high protein daily" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-lavender" />
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-paper">
+          <button type="button" id="btn-delete-goal" class="hidden px-3 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">Delete</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-goal-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Save Goal</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BULK IMPORT PACK -->
+  <div id="import-pack-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-xl w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Bulk Add Projects, Goals &amp; Tasks</h3>
+          <p class="text-xs text-ink-muted mt-0.5">Supports <code class="bg-paper-cream px-1 rounded">project | Title | Days | Reward</code>, <code class="bg-paper-cream px-1 rounded">goal | TAG | text</code>, and <code class="bg-paper-cream px-1 rounded">all / workdays / mon, wed</code>.</p>
+        </div>
+        <button type="button" id="btn-close-import-pack" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <label for="import-pack-repeat" class="text-xs font-bold text-ink-muted">Apply to:</label>
+          <select id="import-pack-repeat" class="bg-paper-cream border border-paper rounded-xl px-3 py-1.5 text-xs font-bold text-ink">
+            <option value="1">Active week only (1 week)</option><option value="2">Next 2 weeks</option><option value="3">Next 3 weeks</option>
+            <option value="4">Next 4 weeks</option><option value="6">Next 6 weeks</option><option value="12">Next 12 weeks</option><option value="99">All remaining weeks</option>
+          </select>
+        </div>
+        <button type="button" id="btn-insert-pack-example" class="px-2.5 py-1.5 rounded-lg bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-lavender-dark cursor-pointer">Insert Example</button>
+      </div>
+      <textarea id="import-pack-textarea" rows="7" placeholder="project | 14-Day No Junk Food &amp; Sugar | 14 | My Favorite Restaurant&#10;goal | FOOD | Stay away from junk food &amp; sugar for 14 days&#10;all | p5 | dusty | Clean Day Check: No Junk Food &amp; No Sugar" class="w-full bg-paper-cream border border-paper rounded-xl p-3 text-xs font-mono text-ink focus:outline-none focus:border-lavender resize-y"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-paper">
+        <button type="button" id="btn-modal-sync-exercises" class="px-3 py-2 rounded-xl bg-dusty-light hover:bg-dusty text-dusty-dark hover:text-white border border-dusty/40 text-xs font-bold transition cursor-pointer">↻ Sync 12-Week Core Exercises</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="btn-cancel-import-pack" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+          <button type="button" id="btn-confirm-import-pack" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold shadow-2xs cursor-pointer">Import Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESET CONFIRMATION -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-extrabold text-ink">Reset 6-Month Atlas?</h3>
+      <p class="text-xs sm:text-sm text-ink-muted leading-relaxed">Restores the fresh 6-month schedule. (You can still press Undo!)</p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-paper">
+        <button type="button" id="btn-cancel-reset" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+        <button type="button" id="btn-confirm-reset" class="px-4 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold cursor-pointer">Reset Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CLOUD SYNC SETTINGS -->
+  <div id="cloud-sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Cloud Sync Settings</h3>
+          <p class="text-xs text-ink-muted mt-0.5">Sync your progress live across laptop &amp; phone</p>
+        </div>
+        <button type="button" id="btn-close-cloud-sync" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <div id="cloud-diag-box" class="p-3 rounded-xl bg-paper-cream border border-paper text-xs text-ink-muted space-y-1">
+        <div class="font-bold text-ink">Status: <span id="cloud-diag-status">Connecting...</span></div>
+        <div id="cloud-diag-detail">Connecting to Firebase Firestore for live sync across devices.</div>
+      </div>
+      <div class="space-y-2">
+        <label for="input-sync-room" class="block text-xs font-bold uppercase tracking-wider text-ink-muted">Sync Room Code</label>
+        <div class="flex items-center gap-2">
+          <input id="input-sync-room" type="text" placeholder="sherook-main-atlas" class="flex-1 bg-paper-cream border border-paper rounded-xl px-3 py-2 text-xs font-mono text-ink focus:outline-none focus:border-lavender" />
+          <button type="button" id="btn-save-sync-room" class="px-3.5 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold cursor-pointer">Switch</button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-paper">
+        <button type="button" id="btn-force-cloud-push" class="px-3 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint border border-paper text-xs font-bold text-ink cursor-pointer">↻ Reconnect / Sync Now</button>
+        <button type="button" id="btn-done-cloud-sync" class="px-4 py-2 rounded-xl bg-dusty hover:bg-dusty-dark text-white text-xs font-bold cursor-pointer">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SUBJECT TASKS BREAKDOWN -->
+  <div id="subject-tasks-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-2xl w-full p-5 space-y-4 my-auto max-h-[88vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 border-b border-paper pb-3 shrink-0">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="subject-modal-badge" class="px-2.5 py-0.5 rounded-md border text-xs font-extrabold">Subject</span>
+            <span id="subject-modal-scope" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">All 6 Months</span>
+          </div>
+          <p id="subject-modal-stats" class="text-xs font-bold text-ink-muted">0 of 0 tasks done (0%)</p>
+        </div>
+        <button type="button" id="btn-close-subject-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <div class="space-y-3 shrink-0">
+        <div class="w-full h-2 bg-paper-cream rounded-full overflow-hidden border border-paper">
+          <div id="subject-modal-bar" class="progress-smooth h-full rounded-full bg-lavender" style="width: 0%;"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex items-center p-1 rounded-xl bg-paper-cream border border-paper">
+            <button type="button" data-subj-modal-filter="all" class="subj-modal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">All</button>
+            <button type="button" data-subj-modal-filter="open" class="subj-modal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">Remaining</button>
+            <button type="button" data-subj-modal-filter="done" class="subj-modal-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">Done</button>
+          </div>
+          <span class="text-[11px] text-ink-muted">Check off tasks right here or jump to any week</span>
+        </div>
+      </div>
+      <div id="subject-modal-list" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-paper shrink-0">
+        <button type="button" id="btn-delete-whole-subject" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">Delete Subject &amp; All Tasks</button>
+        <button type="button" id="btn-done-subject-modal" class="px-4 py-2 rounded-xl bg-lavender hover:bg-lavender-dark text-white text-xs font-bold cursor-pointer">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DELETE WHOLE SUBJECT -->
+  <div id="delete-subject-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-ink">Delete Entire Subject?</h3>
+          <p id="delete-subject-modal-name" class="text-xs font-bold text-red-700 mt-0.5"></p>
+        </div>
+        <button type="button" id="btn-close-delete-subject-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs sm:text-sm text-ink-muted leading-relaxed">Deletes all tasks belonging to this subject across all weeks. (You can still press Undo!)</p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-paper">
+        <button type="button" id="btn-cancel-delete-subject-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+        <button type="button" id="btn-confirm-delete-subject" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-2xs cursor-pointer">Delete Subject &amp; All Tasks</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PROJECT CARD -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-paper rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-paper pb-3">
+        <h3 id="project-modal-title" class="text-base font-extrabold text-ink">New Project Card</h3>
+        <button type="button" id="btn-close-project-modal" class="text-overcast hover:text-ink text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <form id="project-form" class="space-y-3.5">
+        <input type="hidden" id="project-edit-id" value="" />
+        <div>
+          <label for="project-title" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Project / Challenge Name</label>
+          <input id="project-title" type="text" required placeholder="e.g., 14-Day No Junk Food &amp; Sugar Challenge" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-lavender" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="project-days" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">How Many Days (1–180)</label>
+            <input id="project-days" type="number" min="1" max="180" value="14" required class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm font-bold text-ink focus:outline-none focus:border-lavender" />
+          </div>
+          <div>
+            <label for="project-start-day" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Start Day of Week</label>
+            <select id="project-start-day" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm font-bold text-ink focus:outline-none focus:border-lavender cursor-pointer">
+              <option value="sun">Sunday</option><option value="mon">Monday</option><option value="tue">Tuesday</option>
+              <option value="wed">Wednesday</option><option value="thu">Thursday</option><option value="fri">Friday</option><option value="sat">Saturday</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="project-reward" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">Reward When Done</label>
+          <input id="project-reward" type="text" required placeholder="e.g., Favorite Restaurant" class="w-full bg-paper-cream border border-paper rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-lavender" />
+        </div>
+        <div id="project-auto-task-wrap" class="p-3 rounded-xl bg-paper-cream/80 border border-paper space-y-2">
+          <label class="flex items-center gap-2 text-xs font-bold text-ink cursor-pointer">
+            <input type="checkbox" id="project-add-daily-task" checked class="w-4 h-4 rounded accent-[#2D7A50] cursor-pointer" />
+            <span>Also add daily tasks to Weekly Calendar (tracks progress here)</span>
+          </label>
+          <div id="project-daily-task-options" class="space-y-2 pt-1">
+            <input id="project-task-label" type="text" placeholder="Task text (optional — defaults to project name)" class="w-full bg-white border border-paper rounded-lg px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:border-lavender" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="project-task-phase" class="bg-white border border-paper rounded-lg px-2.5 py-1.5 text-xs font-bold text-ink">
+                <option value="p1">Phase 1 (6:00 AM)</option><option value="p3">Phase 3 (Main)</option>
+                <option value="p4">Phase 4 (PM)</option><option value="p5" selected>Phase 5 (Night)</option>
+              </select>
+              <select id="project-task-accent" class="bg-white border border-paper rounded-lg px-2.5 py-1.5 text-xs font-bold text-ink">
+                <option value="dusty" selected>Dusty Color</option><option value="lavender">Lavender Color</option><option value="overcast">Overcast Color</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-paper">
+          <button type="button" id="btn-delete-project-modal" class="hidden px-3 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition cursor-pointer">Delete</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-project-modal" class="px-4 py-2 rounded-xl bg-paper-cream hover:bg-paper-tint text-xs font-bold text-ink-muted cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-done-accent hover:bg-done-text text-white text-xs font-bold shadow-2xs cursor-pointer">Save Project</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Native ES Module Entry Point -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
