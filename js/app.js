@@ -968,6 +968,19 @@ document.addEventListener("keydown", (ev) => {
     if (tag !== "input" && tag !== "textarea" && store.undoStack.length > 0) { ev.preventDefault(); undoLastAction(); }
   }
 });
+// Direct wiring for Daily Streak toggle, presets & live preview
+document.querySelectorAll(".task-mode-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setTaskScheduleMode(btn.getAttribute("data-task-mode")));
+});
+document.querySelectorAll("[data-streak-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const inp = document.getElementById("task-streak-days");
+    if (inp) inp.value = btn.getAttribute("data-streak-preset");
+    updateTaskStreakPreview();
+  });
+});
+document.getElementById("task-streak-start-day")?.addEventListener("change", updateTaskStreakPreview);
+document.getElementById("task-streak-days")?.addEventListener("input", updateTaskStreakPreview);
 
 // Boot Application
 store.state = loadLocalState();
