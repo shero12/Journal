@@ -327,7 +327,7 @@
             <option value="wed">Wednesday</option><option value="thu">Thursday</option><option value="fri">Friday</option><option value="sat">Saturday</option>
           </select>
         </div>
-        <!-- ADD THIS RIGHT BEFORE #task-multi-day-wrap -->
+     
         <div id="task-mode-wrap" class="space-y-1.5">
           <span class="block text-xs font-bold uppercase tracking-wider text-ink-muted">Schedule Type</span>
           <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-paper-cream border border-paper">
@@ -340,9 +340,7 @@
           </div>
         </div>
 
-        <!-- (Keep your existing #task-multi-day-wrap here) -->
-
-        <!-- ADD THIS RIGHT AFTER #task-multi-day-wrap -->
+     
         <div id="task-streak-wrap" class="hidden p-3 rounded-xl bg-done-bg/45 border border-done-border/70 space-y-2.5">
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -378,8 +376,53 @@
             Runs 14 consecutive days starting THU across weeks with no gaps.
           </p>
         </div>
-
+  <div id="task-mode-wrap" class="space-y-1.5">
+          <span class="block text-xs font-bold uppercase tracking-wider text-ink-muted">Schedule Type</span>
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-paper-cream border border-paper">
+            <button type="button" data-task-mode="weekly" class="task-mode-btn py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer bg-lavender text-white shadow-2xs">
+              Weekly Schedule
+            </button>
+            <button type="button" data-task-mode="streak" class="task-mode-btn py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer text-ink-muted hover:text-ink">
+              Daily Streak (N Days)
+            </button>
+          </div>
+        </div>
         <div id="task-multi-day-wrap" class="space-y-1.5">
+             <div id="task-streak-wrap" class="hidden p-3 rounded-xl bg-done-bg/45 border border-done-border/70 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="task-streak-start-day" class="block text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1">Start Day</label>
+              <select id="task-streak-start-day" class="w-full bg-white border border-paper rounded-xl px-2.5 py-1.5 text-xs font-bold text-ink cursor-pointer focus:outline-none focus:border-lavender">
+                <option value="sun">Sunday</option>
+                <option value="mon">Monday</option>
+                <option value="tue">Tuesday</option>
+                <option value="wed">Wednesday</option>
+                <option value="thu">Thursday</option>
+                <option value="fri">Friday</option>
+                <option value="sat">Saturday</option>
+              </select>
+            </div>
+            <div>
+              <label for="task-streak-days" class="block text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1">Consecutive Days</label>
+              <input id="task-streak-days" type="number" min="1" max="180" value="14" class="w-full bg-white border border-paper rounded-xl px-2.5 py-1.5 text-xs font-bold text-ink focus:outline-none focus:border-lavender" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1">
+              <button type="button" data-streak-preset="7" class="px-2 py-0.5 rounded-md bg-white hover:bg-done-accent hover:text-white border border-paper text-[11px] font-bold text-ink transition cursor-pointer">7d</button>
+              <button type="button" data-streak-preset="14" class="px-2 py-0.5 rounded-md bg-white hover:bg-done-accent hover:text-white border border-paper text-[11px] font-bold text-ink transition cursor-pointer">14d</button>
+              <button type="button" data-streak-preset="21" class="px-2 py-0.5 rounded-md bg-white hover:bg-done-accent hover:text-white border border-paper text-[11px] font-bold text-ink transition cursor-pointer">21d</button>
+              <button type="button" data-streak-preset="30" class="px-2 py-0.5 rounded-md bg-white hover:bg-done-accent hover:text-white border border-paper text-[11px] font-bold text-ink transition cursor-pointer">30d</button>
+            </div>
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-done-text cursor-pointer">
+              <input type="checkbox" id="task-streak-number-days" checked class="w-3.5 h-3.5 rounded accent-[#2D7A50] cursor-pointer" />
+              <span>Add "(Day 1/N)"</span>
+            </label>
+          </div>
+          <p id="task-streak-preview" class="text-[11px] font-medium text-done-text leading-snug">
+            Runs 14 consecutive days starting THU across weeks with no gaps.
+          </p>
+        </div>
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-ink-muted">Days</span>
             <div class="flex items-center gap-1 text-[11px]">
