@@ -36,10 +36,38 @@ function populateTaskProjectSelect(selectedProjectId) {
   if (tInp) tInp.value = "";
   if (rInp) rInp.value = "";
 }
+function updateTaskStreakPreview() {
+  const startSel = document.getElementById("task-streak-start-day");
+  const daysInp = document.getElementById("task-streak-days");
+  const prev = document.getElementById("task-streak-preview");
+  if (!startSel || !daysInp || !prev) return;
+  const startDay = startSel.value || "sun";
+  const totalDays = Math.min(180, Math.max(1, parseInt(daysInp.value, 10) || 14));
+  const endDayShort = DAYS[((DAY_ORDER[startDay] || 0) + totalDays - 1) % 7].short;
+  prev.textContent = `Runs ${totalDays} consecutive day${totalDays === 1 ? "" : "s"} (${startDay.toUpperCase()} → ${endDayShort}) continuously across weeks with zero gaps.`;
+}
+
+function setTaskScheduleMode(mode) {
+  store.taskScheduleMode = mode === "streak" ? "streak" : "weekly";
+  const isStreak = store.taskScheduleMode === "streak";
+
+  document.querySelectorAll(".task-mode-btn").forEach((btn) => {
+    const active = btn.getAttribute("data-task-mode") === store.taskScheduleMode;
+    btn.className = active
+      ? `task-mode-btn py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${isStreak ? "bg-done-accent" : "bg-lavender"} text-white shadow-2xs`
+      : "task-mode-btn py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer text-ink-muted hover:text-ink";
+  });
+
+  document.getElementById("task-multi-day-wrap")?.classList.toggle("hidden", isStreak);
+  document.getElementById("task-repeat-wrap")?.classList.toggle("hidden", isStreak);
+  document.getElementById("task-streak-wrap")?.classList.toggle("hidden", !isStreak);
+  if (isStreak) updateTaskStreakPreview();
+}
 
 function openTaskModal(editTaskId, explicitWeekId, prefillDay, prefillPhase) {
   const wk = (findWeekById(explicitWeekId || store.state.activeWeekId) || { week: getActiveWeek() }).week;
   const repeatCustom = document.getElementById("task-repeat-custom");
+  const todayDayId = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()] || "sun";
 
   if (editTaskId) {
     const task = wk.tasks.find((t) => t.id === editTaskId);
@@ -53,7 +81,9 @@ function openTaskModal(editTaskId, explicitWeekId, prefillDay, prefillPhase) {
     document.getElementById("task-text").value = task.text;
     populateTaskProjectSelect(task.projectId || "");
     document.getElementById("task-single-day-wrap").classList.remove("hidden");
+    document.getElementById("task-mode-wrap")?.classList.add("hidden");
     document.getElementById("task-multi-day-wrap").classList.add("hidden");
+    document.getElementById("task-streak-wrap")?.classList.add("hidden");
     document.getElementById("task-repeat-wrap").classList.add("hidden");
     repeatCustom?.classList.add("hidden");
     document.getElementById("task-edit-future-wrap")?.classList.remove("hidden");
@@ -64,8 +94,15 @@ function openTaskModal(editTaskId, explicitWeekId, prefillDay, prefillPhase) {
     document.getElementById("task-modal-title").textContent = "Add Task";
     document.getElementById("task-edit-id").value = "";
     document.getElementById("task-edit-week-id").value = wk.id;
-    store.selectedTaskDays = [prefillDay || store.state.mobileDayId || "sun"];
+    const defaultDay = prefillDay || todayDayId;
+    store.selectedTaskDays = [defaultDay];
     renderTaskDayPills();
+    const sStart = document.getElementById("task-streak-start-day");
+    const sDays = document.getElementById("task-streak-days");
+    const sNum = document.getElementById("task-streak-number-days");
+    if (sStart) sStart.value = defaultDay;
+    if (sDays) sDays.value = "14";
+    if (sNum) sNum.checked = true;
     document.getElementById("task-phase").value = prefillPhase || "p3";
     document.getElementById("task-accent").value = "lavender";
     document.getElementById("task-repeat").value = "1";
@@ -73,14 +110,18 @@ function openTaskModal(editTaskId, explicitWeekId, prefillDay, prefillPhase) {
     document.getElementById("task-text").value = "";
     populateTaskProjectSelect("");
     document.getElementById("task-single-day-wrap").classList.add("hidden");
-    document.getElementById("task-multi-day-wrap").classList.remove("hidden");
-    document.getElementById("task-repeat-wrap").classList.remove("hidden");
+    document.getElementById("task-mode-wrap")?.classList.remove("hidden");
+    setTaskScheduleMode("weekly");
     document.getElementById("task-edit-future-wrap")?.classList.add("hidden");
     document.getElementById("btn-delete-task").classList.add("hidden");
   }
   showModal("task-modal");
   document.getElementById("task-text").focus();
 }
+
+
+
+
 
 function openDeleteTaskChoiceOrDelete(weekId, taskId) {
   const found = findWeekById(weekId);
@@ -556,6 +597,8 @@ document.getElementById("task-repeat")?.addEventListener("change", (ev) => {
   customInp.classList.toggle("hidden", !isCustom);
   if (isCustom) customInp.focus();
 });
+document.getElementById("task-streak-start-day")?.addEventListener("change", updateTaskStreakPreview);
+document.getElementById("task-streak-days")?.addEventListener("input", updateTaskStreakPreview);
 
 document.getElementById("task-project-select")?.addEventListener("change", (ev) => {
   const newFields = document.getElementById("task-new-project-fields");
@@ -615,7 +658,56 @@ document.getElementById("task-form")?.addEventListener("submit", (ev) => {
         showToast(`Task updated (+ ${synced} future)`);
       } else showToast(createdNewProjName ? `Task updated & created project: ${createdNewProjName}` : "Task updated");
     }
-  } else {
+  }  
+    else if (store.taskScheduleMode === "streak") {
+    const startDayId = document.getElementById("task-streak-start-day").value || "sun";
+    const totalDays = Math.min(180, Math.max(1, parseInt(document.getElementById("task-streak-days").value, 10) || 14));
+    const numberDays = document.getElementById("task-streak-number-days")?.checked ?? true;
+
+    if (projSelectVal === "__new__") {
+      const p = createProjectObject(
+        document.getElementById("task-new-proj-title").value.trim() || textVal,
+        totalDays,
+        document.getElementById("task-new-proj-reward").value.trim() || "Treat Yourself",
+        null,
+        startDayId
+      );
+      store.state.projects.push(p);
+      resolvedProjectId = p.id;
+      createdNewProjName = p.title;
+    } else if (projSelectVal) {
+      resolvedProjectId = projSelectVal;
+    }
+
+    const flat = getAllWeeksFlat();
+    let wkIdx = Math.max(0, flat.findIndex((item) => item.week.id === wkId));
+    let dIdx = DAY_ORDER[startDayId] ?? 0;
+    let added = 0;
+
+    for (let dayNum = 1; dayNum <= totalDays && wkIdx < flat.length; dayNum += 1) {
+      const wk = flat[wkIdx].week;
+      const dayId = DAYS[dIdx].id;
+      const label = (numberDays && totalDays > 1) ? `${textVal} (Day ${dayNum}/${totalDays})` : textVal;
+      wk.tasks.push({
+        id: `${wk.id}-st-${dayId}-${dayNum}-${Date.now().toString(36).slice(-3)}-${Math.floor(Math.random() * 999)}`,
+        day: dayId,
+        phase: phaseVal,
+        accent: accentVal,
+        text: label,
+        done: false,
+        ...(resolvedProjectId ? { projectId: resolvedProjectId } : {})
+      });
+      added += 1;
+      dIdx += 1;
+      if (dIdx >= 7) { dIdx = 0; wkIdx += 1; }
+    }
+
+    showToast(
+      createdNewProjName
+        ? `Scheduled ${added} consecutive days (${startDayId.toUpperCase()} start) & created project: ${createdNewProjName}`
+        : `Scheduled ${added} consecutive days starting ${startDayId.toUpperCase()}!`
+    ); }
+     else {
     const repeatRaw = document.getElementById("task-repeat").value;
     const repeatWeeks = repeatRaw === "custom" ? Math.max(1, Math.min(52, parseInt(document.getElementById("task-repeat-custom").value, 10) || 1)) : (parseInt(repeatRaw, 10) || 1);
     const daysToUse = store.selectedTaskDays.length > 0 ? store.selectedTaskDays : ["sun"];
@@ -780,6 +872,15 @@ document.body.addEventListener("click", (ev) => {
   if (addGoal) { openGoalModal(addGoal.getAttribute("data-add-goal"), null); return; }
   const editGoal = t.closest("[data-edit-goal]");
   if (editGoal) { const [w, g] = editGoal.getAttribute("data-edit-goal").split("::"); openGoalModal(w, g); return; }
+   const taskMode = t.closest("[data-task-mode]");
+  if (taskMode) { setTaskScheduleMode(taskMode.getAttribute("data-task-mode")); return; }
+  const streakPreset = t.closest("[data-streak-preset]");
+  if (streakPreset) {
+    const inp = document.getElementById("task-streak-days");
+    if (inp) inp.value = streakPreset.getAttribute("data-streak-preset");
+    updateTaskStreakPreview();
+    return;
+  }
   const toggleDay = t.closest("[data-toggle-task-day]");
   if (toggleDay) {
     const d = toggleDay.getAttribute("data-toggle-task-day");
