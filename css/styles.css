@@ -1,0 +1,36 @@
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #F7F6F4;
+  color: #23272F;
+  -webkit-font-smoothing: antialiased;
+}
+
+.progress-smooth {
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cal-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+.cal-scroll::-webkit-scrollbar-track {
+  background: #ECEAE6;
+  border-radius: 999px;
+}
+.cal-scroll::-webkit-scrollbar-thumb {
+  background: #96858F;
+  border-radius: 999px;
+}
+
+.task-card.dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+}
+.drop-cell.drop-active {
+  background-color: #EEF1F6 !important;
+  outline: 2px dashed #6D7993;
+  outline-offset: -3px;
+}
+.day-pill.drop-active {
+  outline: 2px dashed #2D7A50;
+  transform: scale(1.04);
+}
